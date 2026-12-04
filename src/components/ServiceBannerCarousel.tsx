@@ -11,7 +11,6 @@ import {
   Play,
 } from 'lucide-react';
 import { HERO_BANNERS, type HeroBannerSlide } from '../data/services';
-import { SparkleCanvas3D } from './SparkleCanvas3D';
 import { CleaningOrb3D } from './CleaningOrb3D';
 
 interface ServiceBannerCarouselProps {
@@ -193,24 +192,6 @@ export function ServiceBannerCarousel({
             />
           </motion.div>
         </AnimatePresence>
-
-        {/* Three.js 3D Interactive Sparkle Particle Canvas */}
-        <SparkleCanvas3D
-          accentHex={currentSlide.accentHex}
-          density={28}
-          className="absolute inset-0 z-10 opacity-75"
-        />
-
-        {/* Floating 3D Emblem in Top Right */}
-        <div className="hidden md:flex absolute right-6 top-20 z-20 items-center gap-2 rounded-2xl bg-white/80 backdrop-blur-md px-3.5 py-2 shadow-lg border border-white/80">
-          <CleaningOrb3D accentHex={currentSlide.accentHex} size={58} />
-          <div className="pr-1">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#4A7031]">
-              Live 3D Service
-            </p>
-            <p className="text-xs font-extrabold text-[#1F331B]">{currentSlide.promoTag}</p>
-          </div>
-        </div>
 
         {/* Left Hero Typography & CTA */}
         <div className="relative z-20 flex flex-col justify-between min-h-[500px] lg:min-h-[545px] px-7 sm:px-12 pt-24 pb-8 max-w-[660px]">

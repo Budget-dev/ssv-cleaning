@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowUpRight,
   ChevronDown,
+  LogIn,
   MapPin,
   MessageCircle,
   Phone,
@@ -10,6 +11,7 @@ import {
   Smartphone,
   Sparkles,
   Truck,
+  User,
 } from 'lucide-react';
 import {
   CLEANING_SERVICES,
@@ -26,6 +28,7 @@ import type {
   BookingRecord,
   JourneyServiceId,
   StaffMember,
+  UserProfile,
 } from '../data/bookingData';
 import { mapServiceToJourneyId, type ActiveRoute } from '../App';
 import { ServiceBannerCarousel } from './ServiceBannerCarousel';
@@ -33,6 +36,8 @@ import { ServiceCard } from './ServiceCard';
 import { AboutPageContent, ContactPageContent, GalleryPageContent } from './PagesContent';
 import { BookingJourneyPage } from './BookingJourneyPage';
 import { AdminStaffPage, TrackBookingPage } from './TrackingAndAdminPages';
+import { AuthPage } from './AuthPage';
+import { UserHistoryPage } from './UserHistoryPage';
 
 interface DesktopExperienceProps {
   route: ActiveRoute;
@@ -40,6 +45,8 @@ interface DesktopExperienceProps {
   favorites: string[];
   bookings: BookingRecord[];
   staffList: StaffMember[];
+  usersList: UserProfile[];
+  currentUser: UserProfile | null;
   bookingInitialService: JourneyServiceId;
   trackBookingId: string | null;
   onToggleFavorite: (id: string) => void;
@@ -47,7 +54,10 @@ interface DesktopExperienceProps {
   onBookingCreated: (booking: BookingRecord) => void;
   onGoToTrack: (bookingId?: string) => void;
   onLocalBookingUpdate: (bookingId: string, updates: Partial<BookingRecord>) => void;
+  onLocalBookingDelete: (bookingId: string) => void;
   onLocalStaffToggle: (staffId: string, available: boolean) => void;
+  onLocalStaffAdd: (member: StaffMember) => void;
+  onAuthSuccess: (profile: UserProfile) => void;
   onSwitchToMobilePreview: () => void;
 }
 
@@ -56,6 +66,7 @@ const NAV_PAGES: { id: ActiveRoute; label: string }[] = [
   { id: 'book', label: 'Book' },
   { id: 'services', label: 'Services' },
   { id: 'track', label: 'Track' },
+  { id: 'history', label: 'History' },
   { id: 'gallery', label: 'Gallery' },
   { id: 'about', label: 'About' },
   { id: 'contact', label: 'Contact' },
@@ -68,6 +79,8 @@ export function DesktopExperience({
   favorites,
   bookings,
   staffList,
+  usersList,
+  currentUser,
   bookingInitialService,
   trackBookingId,
   onToggleFavorite,
@@ -75,7 +88,10 @@ export function DesktopExperience({
   onBookingCreated,
   onGoToTrack,
   onLocalBookingUpdate,
+  onLocalBookingDelete,
   onLocalStaffToggle,
+  onLocalStaffAdd,
+  onAuthSuccess,
   onSwitchToMobilePreview,
 }: DesktopExperienceProps) {
   const [selectedCategory, setSelectedCategory] = useState<ServiceCategoryId>('all');
@@ -218,6 +234,15 @@ export function DesktopExperience({
 
             <button
               type="button"
+              onClick={() => navigateTo('auth')}
+              className="flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-[#1F331B] border border-[#3A5A32]/12 hover:bg-[#3A5A32] hover:text-white transition cursor-pointer"
+            >
+              {currentUser ? <User className="h-3.5 w-3.5" /> : <LogIn className="h-3.5 w-3.5" />}
+              <span className="hidden xl:inline">{currentUser ? currentUser.name.split(' ')[0] : 'Login'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => onGoToTrack()}
               className="relative flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-bold text-[#1F331B] border border-[#3A5A32]/12 hover:bg-[#3A5A32] hover:text-white transition cursor-pointer"
             >
@@ -250,6 +275,7 @@ export function DesktopExperience({
           <BookingJourneyPage
             initialServiceId={bookingInitialService}
             staffList={staffList}
+            currentUser={currentUser}
             onExit={() => navigateTo('home')}
             onBookingCreated={onBookingCreated}
             onGoToTrack={(id) => onGoToTrack(id)}
@@ -264,12 +290,34 @@ export function DesktopExperience({
           />
         )}
 
+        {route === 'history' && (
+          <UserHistoryPage
+            currentUser={currentUser}
+            bookings={bookings}
+            onGoToAuth={() => navigateTo('auth')}
+            onGoToTrack={(id) => onGoToTrack(id)}
+            onStartBooking={() => onStartBooking('home-cleaning')}
+          />
+        )}
+
+        {route === 'auth' && (
+          <AuthPage
+            currentUser={currentUser}
+            onAuthSuccess={onAuthSuccess}
+            onGoToHistory={() => navigateTo('history')}
+            onGoToAdmin={() => navigateTo('admin')}
+          />
+        )}
+
         {route === 'admin' && (
           <AdminStaffPage
             bookings={bookings}
             staffList={staffList}
+            usersList={usersList}
             onLocalBookingUpdate={onLocalBookingUpdate}
+            onLocalBookingDelete={onLocalBookingDelete}
             onLocalStaffToggle={onLocalStaffToggle}
+            onLocalStaffAdd={onLocalStaffAdd}
           />
         )}
 

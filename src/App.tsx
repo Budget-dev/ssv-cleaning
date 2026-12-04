@@ -6,12 +6,15 @@ import {
   type BookingRecord,
   type JourneyServiceId,
   type StaffMember,
+  type UserProfile,
 } from './data/bookingData';
 import { initAnalytics } from './lib/firebase';
 import {
   seedStaffIfNeeded,
+  subscribeToAuth,
   subscribeToBookings,
   subscribeToStaff,
+  subscribeToUsers,
 } from './lib/bookingStore';
 import { DesktopExperience } from './components/DesktopExperience';
 import { MobileExperience } from './components/MobileExperience';
@@ -24,6 +27,8 @@ export type ActiveRoute =
   | 'contact'
   | 'book'
   | 'track'
+  | 'history'
+  | 'auth'
   | 'admin';
 
 const VALID_ROUTES: ActiveRoute[] = [
@@ -34,6 +39,8 @@ const VALID_ROUTES: ActiveRoute[] = [
   'contact',
   'book',
   'track',
+  'history',
+  'auth',
   'admin',
 ];
 
@@ -77,6 +84,8 @@ export function App() {
   ]);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [staffList, setStaffList] = useState<StaffMember[]>(DEFAULT_STAFF);
+  const [usersList, setUsersList] = useState<UserProfile[]>([]);
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
 
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [forceMobilePreview, setForceMobilePreview] = useState(false);
@@ -120,10 +129,18 @@ export function App() {
     const unsubStaff = subscribeToStaff((list) => {
       setStaffList(list);
     });
+    const unsubUsers = subscribeToUsers((list) => {
+      setUsersList(list);
+    });
+    const unsubAuth = subscribeToAuth((_fbUser, profile) => {
+      setCurrentUser(profile);
+    });
 
     return () => {
       unsubBookings();
       unsubStaff();
+      unsubUsers();
+      unsubAuth();
     };
   }, []);
 
@@ -168,10 +185,20 @@ export function App() {
     showToast(`Updated ${bookingId}`);
   };
 
+  const handleLocalBookingDelete = (bookingId: string) => {
+    setBookings((prev) => prev.filter((b) => b.bookingId !== bookingId));
+    showToast(`Deleted ${bookingId}`);
+  };
+
   const handleLocalStaffToggle = (staffId: string, available: boolean) => {
     setStaffList((prev) =>
       prev.map((s) => (s.id === staffId ? { ...s, available } : s))
     );
+  };
+
+  const handleLocalStaffAdd = (member: StaffMember) => {
+    setStaffList((prev) => [...prev, member]);
+    showToast(`Added ${member.name} to crew`);
   };
 
   const sharedProps = {
@@ -180,6 +207,8 @@ export function App() {
     favorites,
     bookings,
     staffList,
+    usersList,
+    currentUser,
     bookingInitialService,
     trackBookingId,
     onToggleFavorite: handleToggleFavorite,
@@ -187,7 +216,14 @@ export function App() {
     onBookingCreated: handleBookingCreated,
     onGoToTrack: handleGoToTrack,
     onLocalBookingUpdate: handleLocalBookingUpdate,
+    onLocalBookingDelete: handleLocalBookingDelete,
     onLocalStaffToggle: handleLocalStaffToggle,
+    onLocalStaffAdd: handleLocalStaffAdd,
+    onAuthSuccess: (profile: UserProfile) => {
+      setCurrentUser(profile);
+      showToast(`Signed in as ${profile.name}`);
+      setRoute('history');
+    },
   };
 
   return (

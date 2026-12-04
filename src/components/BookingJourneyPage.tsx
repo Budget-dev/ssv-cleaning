@@ -10,7 +10,6 @@ import {
   CreditCard,
   Edit3,
   MapPin,
-  Navigation,
   Phone,
   Plus,
   ShieldCheck,
@@ -30,12 +29,15 @@ import {
   type BookingRecord,
   type JourneyServiceId,
   type StaffMember,
+  type UserProfile,
 } from '../data/bookingData';
-import { createBookingInFirestore } from '../lib/bookingStore';
+import { createBookingInFirestore, saveUserLocationHistory } from '../lib/bookingStore';
+import { LocationMapPicker } from './LocationMapPicker';
 
 interface BookingJourneyPageProps {
   initialServiceId?: JourneyServiceId;
   staffList: StaffMember[];
+  currentUser?: UserProfile | null;
   compact?: boolean;
   onExit: () => void;
   onBookingCreated: (booking: BookingRecord) => void;
@@ -79,6 +81,7 @@ function buildCalendarDays() {
 export function BookingJourneyPage({
   initialServiceId = 'home-cleaning',
   staffList,
+  currentUser,
   compact = false,
   onExit,
   onBookingCreated,
@@ -128,12 +131,16 @@ export function BookingJourneyPage({
   const [landmark, setLandmark] = useState('Near Biodiversity Park');
   const [city, setCity] = useState('Hyderabad');
   const [coords, setCoords] = useState({ lat: 17.4401, lng: 78.3489 });
-  const [locating, setLocating] = useState(false);
   const [instructions, setInstructions] = useState('');
 
   // Screen 3 state (Customer Details + OTP + Photos)
-  const [fullName, setFullName] = useState('');
-  const [mobile, setMobile] = useState('');
+  const [fullName, setFullName] = useState(currentUser?.name || '');
+  const [mobile, setMobile] = useState(currentUser?.phone || '');
+
+  useEffect(() => {
+    if (currentUser?.name && !fullName) setFullName(currentUser.name);
+    if (currentUser?.phone && !mobile) setMobile(currentUser.phone);
+  }, [currentUser]);
   const [otpSent, setOtpSent] = useState(false);
   const [otpInput, setOtpInput] = useState('');
   const [otpVerified, setOtpVerified] = useState(false);
@@ -202,29 +209,6 @@ export function BookingJourneyPage({
     }
   };
 
-  const handleUseCurrentLocation = () => {
-    setLocating(true);
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setCoords({
-            lat: Number(pos.coords.latitude.toFixed(4)),
-            lng: Number(pos.coords.longitude.toFixed(4)),
-          });
-          setStreetArea('Current GPS Location, Hyderabad');
-          setLocating(false);
-        },
-        () => {
-          setStreetArea('Gachibowli, Hyderabad (Pinned)');
-          setLocating(false);
-        },
-        { timeout: 5000 }
-      );
-    } else {
-      setLocating(false);
-    }
-  };
-
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []).slice(0, 4);
     files.forEach((file) => {
@@ -265,6 +249,8 @@ export function BookingJourneyPage({
 
     const record: BookingRecord = {
       bookingId: newId,
+      userId: currentUser?.uid,
+      userEmail: currentUser?.email,
       serviceId,
       serviceTitle: currentServiceObj.title,
       propertySize: selectedReq.label,
@@ -302,6 +288,17 @@ export function BookingJourneyPage({
 
     try {
       await createBookingInFirestore(record);
+      if (currentUser?.uid) {
+        await saveUserLocationHistory(currentUser.uid, {
+          tag: addressTag,
+          streetArea,
+          pinCode,
+          city,
+          lat: coords.lat,
+          lng: coords.lng,
+          savedAt: new Date().toISOString(),
+        });
+      }
     } catch {
       // keep smooth UX even if offline
     }
@@ -676,22 +673,28 @@ export function BookingJourneyPage({
               </div>
             </div>
 
-            {/* Address + Use Current Location + Special Instructions */}
-            <div className="rounded-[24px] bg-white p-5 border border-[#3A5A32]/10 shadow-sm space-y-3">
+            {/* Address + Leaflet Exact Map Picker + Special Instructions */}
+            <div className="rounded-[24px] bg-white p-5 border border-[#3A5A32]/10 shadow-sm space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-extrabold text-[#1F331B] flex items-center gap-1.5">
                   <MapPin className="h-4 w-4 text-[#4A7031]" />
-                  Address
+                  Exact Location (Leaflet Map)
                 </p>
-                <button
-                  type="button"
-                  onClick={handleUseCurrentLocation}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#EDF2E7] px-3 py-1.5 text-[11px] font-extrabold text-[#3A5A32] cursor-pointer"
-                >
-                  <Navigation className="h-3 w-3" />
-                  <span>{locating ? 'Locating...' : 'Use current location'}</span>
-                </button>
+                <span className="text-[10px] font-bold text-[#4A7031] bg-[#EDF2E7] px-2.5 py-1 rounded-full">
+                  OpenStreetMap Pin
+                </span>
               </div>
+
+              <LocationMapPicker
+                lat={coords.lat}
+                lng={coords.lng}
+                onLocationChange={(loc) => {
+                  setCoords({ lat: loc.lat, lng: loc.lng });
+                  if (loc.streetArea) setStreetArea(loc.streetArea);
+                  if (loc.city) setCity(loc.city);
+                  if (loc.pinCode) setPinCode(loc.pinCode);
+                }}
+              />
 
               <div className="flex gap-2">
                 {(['Home', 'Office', 'Other'] as const).map((tag) => (

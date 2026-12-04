@@ -257,8 +257,30 @@ export const DEMO_SAVED_ADDRESSES: SavedAddress[] = [
   },
 ];
 
+export interface SavedLocationEntry {
+  tag: string;
+  streetArea: string;
+  pinCode: string;
+  city: string;
+  lat: number;
+  lng: number;
+  savedAt: string;
+}
+
+export interface UserProfile {
+  uid: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: 'customer' | 'admin';
+  savedLocations?: SavedLocationEntry[];
+  createdAt: string;
+}
+
 export interface BookingRecord {
   bookingId: string;
+  userId?: string;
+  userEmail?: string;
   serviceId: JourneyServiceId;
   serviceTitle: string;
   propertySize: string;

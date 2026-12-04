@@ -4,6 +4,7 @@ import {
   CalendarPlus,
   Heart,
   Home,
+  LogIn,
   Menu,
   MessageCircle,
   Monitor,
@@ -12,6 +13,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Truck,
+  User,
   X,
 } from 'lucide-react';
 import {
@@ -26,6 +28,7 @@ import type {
   BookingRecord,
   JourneyServiceId,
   StaffMember,
+  UserProfile,
 } from '../data/bookingData';
 import { mapServiceToJourneyId, type ActiveRoute } from '../App';
 import { ServiceBannerCarousel } from './ServiceBannerCarousel';
@@ -33,6 +36,8 @@ import { ServiceCard } from './ServiceCard';
 import { AboutPageContent, ContactPageContent, GalleryPageContent } from './PagesContent';
 import { BookingJourneyPage } from './BookingJourneyPage';
 import { AdminStaffPage, TrackBookingPage } from './TrackingAndAdminPages';
+import { AuthPage } from './AuthPage';
+import { UserHistoryPage } from './UserHistoryPage';
 
 type SortMode = 'popular' | 'price-low' | 'price-high';
 
@@ -42,6 +47,8 @@ interface MobileExperienceProps {
   favorites: string[];
   bookings: BookingRecord[];
   staffList: StaffMember[];
+  usersList: UserProfile[];
+  currentUser: UserProfile | null;
   bookingInitialService: JourneyServiceId;
   trackBookingId: string | null;
   onToggleFavorite: (id: string) => void;
@@ -49,7 +56,10 @@ interface MobileExperienceProps {
   onBookingCreated: (booking: BookingRecord) => void;
   onGoToTrack: (bookingId?: string) => void;
   onLocalBookingUpdate: (bookingId: string, updates: Partial<BookingRecord>) => void;
+  onLocalBookingDelete: (bookingId: string) => void;
   onLocalStaffToggle: (staffId: string, available: boolean) => void;
+  onLocalStaffAdd: (member: StaffMember) => void;
+  onAuthSuccess: (profile: UserProfile) => void;
   onSwitchToDesktop?: () => void;
 }
 
@@ -59,6 +69,8 @@ export function MobileExperience({
   favorites,
   bookings,
   staffList,
+  usersList,
+  currentUser,
   bookingInitialService,
   trackBookingId,
   onToggleFavorite,
@@ -66,7 +78,10 @@ export function MobileExperience({
   onBookingCreated,
   onGoToTrack,
   onLocalBookingUpdate,
+  onLocalBookingDelete,
   onLocalStaffToggle,
+  onLocalStaffAdd,
+  onAuthSuccess,
   onSwitchToDesktop,
 }: MobileExperienceProps) {
   const [showSavedTab, setShowSavedTab] = useState(false);
@@ -254,6 +269,17 @@ export function MobileExperience({
             type="button"
             onClick={() => {
               setShowSavedTab(false);
+              setRoute('auth');
+            }}
+            aria-label="Account or Login"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#1F331B] shadow-sm border border-[#3A5A32]/10 cursor-pointer"
+          >
+            {currentUser ? <User className="h-4.5 w-4.5 text-[#4A7031]" /> : <LogIn className="h-4.5 w-4.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowSavedTab(false);
               onGoToTrack();
             }}
             aria-label="Track bookings"
@@ -302,6 +328,7 @@ export function MobileExperience({
             compact
             initialServiceId={bookingInitialService}
             staffList={staffList}
+            currentUser={currentUser}
             onExit={() => setRoute('home')}
             onBookingCreated={onBookingCreated}
             onGoToTrack={(id) => onGoToTrack(id)}
@@ -313,13 +340,33 @@ export function MobileExperience({
             initialBookingId={trackBookingId}
             onStartNewBooking={() => onStartBooking('home-cleaning')}
           />
+        ) : route === 'history' ? (
+          <UserHistoryPage
+            compact
+            currentUser={currentUser}
+            bookings={bookings}
+            onGoToAuth={() => setRoute('auth')}
+            onGoToTrack={(id) => onGoToTrack(id)}
+            onStartBooking={() => onStartBooking('home-cleaning')}
+          />
+        ) : route === 'auth' ? (
+          <AuthPage
+            compact
+            currentUser={currentUser}
+            onAuthSuccess={onAuthSuccess}
+            onGoToHistory={() => setRoute('history')}
+            onGoToAdmin={() => setRoute('admin')}
+          />
         ) : route === 'admin' ? (
           <AdminStaffPage
             compact
             bookings={bookings}
             staffList={staffList}
+            usersList={usersList}
             onLocalBookingUpdate={onLocalBookingUpdate}
+            onLocalBookingDelete={onLocalBookingDelete}
             onLocalStaffToggle={onLocalStaffToggle}
+            onLocalStaffAdd={onLocalStaffAdd}
           />
         ) : route === 'about' ? (
           <AboutPageContent compact onOpenCart={() => onStartBooking('home-cleaning')} />
@@ -506,7 +553,9 @@ export function MobileExperience({
                       { id: 'services', label: 'All Services' },
                       { id: 'book', label: 'Book Service' },
                       { id: 'track', label: 'Track Booking' },
-                      { id: 'admin', label: 'Admin & Staff' },
+                      { id: 'history', label: 'My Booking History' },
+                      { id: 'auth', label: currentUser ? `Account (${currentUser.name.split(' ')[0]})` : 'Login / Sign Up' },
+                      { id: 'admin', label: 'Admin Portal' },
                       { id: 'about', label: 'About Us' },
                       { id: 'gallery', label: 'Work Gallery' },
                       { id: 'contact', label: 'Contact & Quote' },

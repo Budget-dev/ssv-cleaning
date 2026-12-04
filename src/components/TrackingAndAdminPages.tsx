@@ -5,13 +5,17 @@ import {
   Camera,
   CheckCircle2,
   Clock,
+  ExternalLink,
   MapPin,
   Phone,
+  Plus,
   Search,
   ShieldCheck,
   Star,
+  Trash2,
   Truck,
   UserCheck,
+  Users,
   Wrench,
 } from 'lucide-react';
 import {
@@ -19,10 +23,14 @@ import {
   type BookingRecord,
   type BookingTrackingStatus,
   type StaffMember,
+  type UserProfile,
 } from '../data/bookingData';
 import {
+  addStaffMemberInFirestore,
+  deleteBookingInFirestore,
   toggleStaffAvailabilityInFirestore,
   updateBookingInFirestore,
+  updateUserRoleInFirestore,
 } from '../lib/bookingStore';
 
 interface TrackBookingPageProps {
@@ -316,19 +324,42 @@ export function TrackBookingPage({
 interface AdminStaffPageProps {
   bookings: BookingRecord[];
   staffList: StaffMember[];
+  usersList: UserProfile[];
   compact?: boolean;
   onLocalBookingUpdate: (bookingId: string, updates: Partial<BookingRecord>) => void;
+  onLocalBookingDelete: (bookingId: string) => void;
   onLocalStaffToggle: (staffId: string, available: boolean) => void;
+  onLocalStaffAdd: (member: StaffMember) => void;
 }
 
 export function AdminStaffPage({
   bookings,
   staffList,
+  usersList,
   compact = false,
   onLocalBookingUpdate,
+  onLocalBookingDelete,
   onLocalStaffToggle,
+  onLocalStaffAdd,
 }: AdminStaffPageProps) {
+  const [adminTab, setAdminTab] = useState<'bookings' | 'users' | 'staff'>('bookings');
+  const [statusFilter, setStatusFilter] = useState<'All' | BookingTrackingStatus>('All');
   const [selectedStaffForBooking, setSelectedStaffForBooking] = useState<Record<string, string>>({});
+
+  // Add Staff form
+  const [newStaffName, setNewStaffName] = useState('');
+  const [newStaffRole, setNewStaffRole] = useState('Deep Cleaning Specialist');
+  const [newStaffSpecialty, setNewStaffSpecialty] = useState<'Cleaning' | 'Gardening' | 'All-Rounder'>('Cleaning');
+  const [newStaffPhone, setNewStaffPhone] = useState('');
+
+  const totalRevenue = bookings.reduce(
+    (sum, b) => sum + (b.pricing.isQuoteRequest ? 0 : b.pricing.estimatedPrice),
+    0
+  );
+  const activeStaffCount = staffList.filter((s) => s.available).length;
+
+  const filteredBookings =
+    statusFilter === 'All' ? bookings : bookings.filter((b) => b.status === statusFilter);
 
   const handleToggleStaff = async (member: StaffMember) => {
     const next = !member.available;
@@ -337,6 +368,46 @@ export function AdminStaffPage({
       await toggleStaffAvailabilityInFirestore(member.id, next);
     } catch {
       // local state updated
+    }
+  };
+
+  const handleAddStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newStaffName.trim() || !newStaffPhone.trim()) return;
+    const member: StaffMember = {
+      id: `staff-${Date.now()}`,
+      name: newStaffName.trim(),
+      role: newStaffRole.trim() || 'Cleaning Professional',
+      specialty: newStaffSpecialty,
+      phone: newStaffPhone.trim(),
+      available: true,
+      rating: 4.9,
+    };
+    onLocalStaffAdd(member);
+    setNewStaffName('');
+    setNewStaffPhone('');
+    try {
+      await addStaffMemberInFirestore(member);
+    } catch {
+      // local state updated
+    }
+  };
+
+  const handleDeleteBooking = async (bookingId: string) => {
+    onLocalBookingDelete(bookingId);
+    try {
+      await deleteBookingInFirestore(bookingId);
+    } catch {
+      // local state updated
+    }
+  };
+
+  const handleToggleUserRole = async (u: UserProfile) => {
+    const nextRole = u.role === 'admin' ? 'customer' : 'admin';
+    try {
+      await updateUserRoleInFirestore(u.uid, nextRole);
+    } catch {
+      // ignore
     }
   };
 
@@ -402,144 +473,350 @@ export function AdminStaffPage({
           Firebase Realtime Operations
         </span>
         <h1 className={`font-extrabold text-[#1F331B] ${compact ? 'text-xl' : 'text-2xl sm:text-3xl'}`}>
-          Admin &amp; Staff Workflow
+          Admin Management Portal
         </h1>
       </div>
 
-      {/* Live Staff Availability */}
-      <section className="rounded-[26px] bg-white p-5 border border-[#3A5A32]/8 shadow-sm">
-        <h2 className="text-sm font-extrabold text-[#1F331B] flex items-center gap-2 mb-3">
-          <ShieldCheck className="h-4 w-4 text-[#4A7031]" />
-          Live Staff Availability (Hyderabad Crew)
-        </h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {staffList.map((member) => (
-            <div
-              key={member.id}
-              className="rounded-2xl bg-[#F4F1EA] p-3.5 border border-[#3A5A32]/8 flex flex-col justify-between gap-2"
-            >
-              <div>
-                <p className="text-xs font-extrabold text-[#1F331B]">{member.name}</p>
-                <p className="text-[11px] text-[#3A5A32]/70">{member.role}</p>
-                <p className="mt-1 text-[10px] font-bold text-[#4A7031]">
-                  {member.specialty} • ★ {member.rating}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleToggleStaff(member)}
-                className={`rounded-full py-1.5 text-[11px] font-extrabold transition cursor-pointer ${
-                  member.available
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-200 text-slate-700'
-                }`}
-              >
-                {member.available ? '● Available' : '○ Busy'}
-              </button>
-            </div>
-          ))}
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="rounded-2xl bg-white p-4 border border-[#3A5A32]/10 shadow-sm">
+          <p className="text-[11px] font-bold text-[#3A5A32]/65">Total Bookings</p>
+          <p className="mt-1 text-2xl font-extrabold text-[#1F331B]">{bookings.length}</p>
         </div>
-      </section>
+        <div className="rounded-2xl bg-white p-4 border border-[#3A5A32]/10 shadow-sm">
+          <p className="text-[11px] font-bold text-[#3A5A32]/65">Est. Revenue</p>
+          <p className="mt-1 text-2xl font-extrabold text-[#4A7031]">
+            ₹{totalRevenue.toLocaleString('en-IN')}
+          </p>
+        </div>
+        <div className="rounded-2xl bg-white p-4 border border-[#3A5A32]/10 shadow-sm">
+          <p className="text-[11px] font-bold text-[#3A5A32]/65">Registered Users</p>
+          <p className="mt-1 text-2xl font-extrabold text-[#1F331B]">{usersList.length}</p>
+        </div>
+        <div className="rounded-2xl bg-white p-4 border border-[#3A5A32]/10 shadow-sm">
+          <p className="text-[11px] font-bold text-[#3A5A32]/65">Available Crew</p>
+          <p className="mt-1 text-2xl font-extrabold text-[#1F331B]">
+            {activeStaffCount}/{staffList.length}
+          </p>
+        </div>
+      </div>
 
-      {/* Booking Management */}
-      <section className="space-y-3">
-        <h2 className="text-sm font-extrabold text-[#1F331B] flex items-center gap-2">
-          <Wrench className="h-4 w-4 text-[#4A7031]" />
-          Booking Management &amp; Dispatch ({bookings.length})
-        </h2>
+      {/* Admin Section Switcher */}
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            { id: 'bookings', label: `Bookings (${bookings.length})`, icon: Wrench },
+            { id: 'users', label: `Users & History (${usersList.length})`, icon: Users },
+            { id: 'staff', label: `Staff Crew (${staffList.length})`, icon: ShieldCheck },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = adminTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setAdminTab(tab.id)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
+                active
+                  ? 'bg-[#3A5A32] text-white shadow-sm'
+                  : 'bg-white text-[#1F331B] border border-[#3A5A32]/12'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
 
-        {bookings.length === 0 ? (
-          <div className="rounded-2xl bg-white p-6 text-center text-xs text-[#3A5A32]/70 border border-[#3A5A32]/8">
-            No bookings in Firestore yet. Create a booking in the 8-step journey to manage it here.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {bookings.map((b) => (
-              <div
-                key={b.bookingId}
-                className="rounded-[24px] bg-white p-4 sm:p-5 border border-[#3A5A32]/8 shadow-sm space-y-3"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
+      {adminTab === 'staff' && (
+        <section className="space-y-4">
+          <div className="rounded-[26px] bg-white p-5 border border-[#3A5A32]/8 shadow-sm">
+            <h2 className="text-sm font-extrabold text-[#1F331B] flex items-center gap-2 mb-3">
+              <ShieldCheck className="h-4 w-4 text-[#4A7031]" />
+              Live Staff Availability (Hyderabad Crew)
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {staffList.map((member) => (
+                <div
+                  key={member.id}
+                  className="rounded-2xl bg-[#F4F1EA] p-3.5 border border-[#3A5A32]/8 flex flex-col justify-between gap-2"
+                >
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-extrabold text-[#4A7031]">{b.bookingId}</span>
-                      <span className="rounded-full bg-[#ECE7DC] px-2.5 py-0.5 text-[10px] font-extrabold text-[#1F331B]">
-                        {b.status}
-                      </span>
-                    </div>
-                    <h3 className="mt-1 text-sm font-extrabold text-[#1F331B]">
-                      {b.serviceTitle} • {b.propertySize} ({b.workType})
-                    </h3>
-                    <p className="mt-0.5 text-xs text-[#3A5A32]/75 flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-[#4A7031]" />
-                      {b.date} • {b.timeSlot}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#3A5A32]/75 flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-[#4A7031]" />
-                      {b.customer.name} ({b.customer.mobile}) — {b.address.streetArea},{' '}
-                      {b.address.city}
+                    <p className="text-xs font-extrabold text-[#1F331B]">{member.name}</p>
+                    <p className="text-[11px] text-[#3A5A32]/70">{member.role}</p>
+                    <p className="text-[10px] text-[#3A5A32]/65">{member.phone}</p>
+                    <p className="mt-1 text-[10px] font-bold text-[#4A7031]">
+                      {member.specialty} • ★ {member.rating}
                     </p>
                   </div>
-
-                  <div className="text-right">
-                    <p className="text-sm font-extrabold text-[#1F331B]">
-                      {b.pricing.isQuoteRequest
-                        ? 'Quote Request'
-                        : `₹${b.pricing.estimatedPrice.toLocaleString('en-IN')}`}
-                    </p>
-                    <p className="text-[11px] text-[#3A5A32]/60">{b.paymentMethod}</p>
-                  </div>
-                </div>
-
-                {/* Staff Assign + Status Controls */}
-                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#3A5A32]/8">
-                  <select
-                    value={selectedStaffForBooking[b.bookingId] || b.assignedStaff?.id || staffList[0]?.id}
-                    onChange={(e) =>
-                      setSelectedStaffForBooking((prev) => ({
-                        ...prev,
-                        [b.bookingId]: e.target.value,
-                      }))
-                    }
-                    className="rounded-xl bg-[#F4F1EA] px-3 py-1.5 text-xs font-bold text-[#1F331B] border border-[#3A5A32]/10"
-                  >
-                    {staffList.map((st) => (
-                      <option key={st.id} value={st.id}>
-                        {st.name} ({st.specialty})
-                      </option>
-                    ))}
-                  </select>
-
-                  {TRACKING_STATUS_ORDER.map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => handleAssignAndStatus(b, st)}
-                      className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition cursor-pointer ${
-                        b.status === st
-                          ? 'bg-[#3A5A32] text-white'
-                          : 'bg-[#ECE7DC] text-[#1F331B] hover:bg-[#4A7031] hover:text-white'
-                      }`}
-                    >
-                      {st}
-                    </button>
-                  ))}
-
                   <button
                     type="button"
-                    onClick={() => handleAttachVerificationPhotos(b)}
-                    className="ml-auto inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-[11px] font-bold text-emerald-700 cursor-pointer"
+                    onClick={() => handleToggleStaff(member)}
+                    className={`rounded-full py-1.5 text-[11px] font-extrabold transition cursor-pointer ${
+                      member.available
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-200 text-slate-700'
+                    }`}
                   >
-                    <Camera className="h-3.5 w-3.5" />
-                    Attach Before/After Photos
+                    {member.available ? '● Available' : '○ Busy'}
                   </button>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        )}
-      </section>
+
+          <form
+            onSubmit={handleAddStaff}
+            className="rounded-[26px] bg-white p-5 border border-[#3A5A32]/10 shadow-sm space-y-3"
+          >
+            <h3 className="text-sm font-extrabold text-[#1F331B] flex items-center gap-1.5">
+              <Plus className="h-4 w-4 text-[#4A7031]" />
+              Add New Staff Professional
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <input
+                type="text"
+                required
+                value={newStaffName}
+                onChange={(e) => setNewStaffName(e.target.value)}
+                placeholder="Full Name"
+                className="rounded-xl bg-[#FAF8F3] px-3 py-2 text-xs font-semibold border border-[#3A5A32]/12 outline-none"
+              />
+              <input
+                type="text"
+                value={newStaffRole}
+                onChange={(e) => setNewStaffRole(e.target.value)}
+                placeholder="Role"
+                className="rounded-xl bg-[#FAF8F3] px-3 py-2 text-xs font-semibold border border-[#3A5A32]/12 outline-none"
+              />
+              <select
+                value={newStaffSpecialty}
+                onChange={(e) =>
+                  setNewStaffSpecialty(e.target.value as 'Cleaning' | 'Gardening' | 'All-Rounder')
+                }
+                className="rounded-xl bg-[#FAF8F3] px-3 py-2 text-xs font-semibold border border-[#3A5A32]/12 outline-none"
+              >
+                <option value="Cleaning">Cleaning</option>
+                <option value="Gardening">Gardening</option>
+                <option value="All-Rounder">All-Rounder</option>
+              </select>
+              <input
+                type="tel"
+                required
+                value={newStaffPhone}
+                onChange={(e) => setNewStaffPhone(e.target.value)}
+                placeholder="+91 98480..."
+                className="rounded-xl bg-[#FAF8F3] px-3 py-2 text-xs font-semibold border border-[#3A5A32]/12 outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              className="rounded-full bg-[#3A5A32] hover:bg-[#1F331B] px-5 py-2 text-xs font-extrabold text-white cursor-pointer"
+            >
+              Add Staff Member
+            </button>
+          </form>
+        </section>
+      )}
+
+      {adminTab === 'users' && (
+        <section className="space-y-3">
+          <h2 className="text-sm font-extrabold text-[#1F331B] flex items-center gap-2">
+            <Users className="h-4 w-4 text-[#4A7031]" />
+            Registered Users &amp; History ({usersList.length})
+          </h2>
+
+          {usersList.length === 0 ? (
+            <div className="rounded-2xl bg-white p-6 text-center text-xs text-[#3A5A32]/70 border border-[#3A5A32]/10">
+              No registered users in Firebase yet. Users who sign up appear here in real time.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {usersList.map((u) => {
+                const userBookings = bookings.filter(
+                  (b) =>
+                    b.userId === u.uid ||
+                    (b.userEmail && b.userEmail.toLowerCase() === u.email.toLowerCase())
+                );
+                return (
+                  <div
+                    key={u.uid}
+                    className="rounded-[22px] bg-white p-4 border border-[#3A5A32]/10 shadow-sm space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-extrabold text-[#1F331B]">{u.name}</p>
+                        <p className="text-xs text-[#3A5A32]/75">{u.email}</p>
+                        {u.phone && <p className="text-[11px] font-semibold text-[#4A7031]">{u.phone}</p>}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleUserRole(u)}
+                        className={`rounded-full px-3 py-1 text-[10px] font-extrabold cursor-pointer ${
+                          u.role === 'admin'
+                            ? 'bg-[#3A5A32] text-white'
+                            : 'bg-[#F4F1EA] text-[#1F331B]'
+                        }`}
+                      >
+                        {u.role.toUpperCase()}
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-[#3A5A32]/75 pt-2 border-t border-[#3A5A32]/8">
+                      <span>Bookings: <strong>{userBookings.length}</strong></span>
+                      <span>Saved Pins: <strong>{u.savedLocations?.length || 0}</strong></span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Booking Management */}
+      {adminTab === 'bookings' && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold text-[#1F331B] flex items-center gap-2">
+              <Wrench className="h-4 w-4 text-[#4A7031]" />
+              Booking Management &amp; Dispatch ({filteredBookings.length})
+            </h2>
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+              {(['All', ...TRACKING_STATUS_ORDER] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold cursor-pointer ${
+                    statusFilter === st
+                      ? 'bg-[#3A5A32] text-white'
+                      : 'bg-white text-[#1F331B] border border-[#3A5A32]/10'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredBookings.length === 0 ? (
+            <div className="rounded-2xl bg-white p-6 text-center text-xs text-[#3A5A32]/70 border border-[#3A5A32]/8">
+              No bookings matching this filter in Firestore yet.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredBookings.map((b) => (
+                <div
+                  key={b.bookingId}
+                  className="rounded-[24px] bg-white p-4 sm:p-5 border border-[#3A5A32]/8 shadow-sm space-y-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-extrabold text-[#4A7031]">{b.bookingId}</span>
+                        <span className="rounded-full bg-[#ECE7DC] px-2.5 py-0.5 text-[10px] font-extrabold text-[#1F331B]">
+                          {b.status}
+                        </span>
+                      </div>
+                      <h3 className="mt-1 text-sm font-extrabold text-[#1F331B]">
+                        {b.serviceTitle} • {b.propertySize} ({b.workType})
+                      </h3>
+                      <p className="mt-0.5 text-xs text-[#3A5A32]/75 flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5 text-[#4A7031]" />
+                        {b.date} • {b.timeSlot}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#3A5A32]/75 flex flex-wrap items-center gap-1.5">
+                        <MapPin className="h-3.5 w-3.5 text-[#4A7031]" />
+                        <span>
+                          {b.customer.name} ({b.customer.mobile}) — {b.address.houseNo},{' '}
+                          {b.address.streetArea}, {b.address.city}
+                        </span>
+                        {b.address.coords && (
+                          <a
+                            href={`https://www.openstreetmap.org/?mlat=${b.address.coords.lat}&mlon=${b.address.coords.lng}#map=17/${b.address.coords.lat}/${b.address.coords.lng}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full bg-[#EDF2E7] px-2 py-0.5 text-[10px] font-extrabold text-[#3A5A32]"
+                          >
+                            {b.address.coords.lat.toFixed(4)}, {b.address.coords.lng.toFixed(4)}
+                            <ExternalLink className="h-2.5 w-2.5" />
+                          </a>
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="text-sm font-extrabold text-[#1F331B]">
+                        {b.pricing.isQuoteRequest
+                          ? 'Quote Request'
+                          : `₹${b.pricing.estimatedPrice.toLocaleString('en-IN')}`}
+                      </p>
+                      <p className="text-[11px] text-[#3A5A32]/60">{b.paymentMethod}</p>
+                    </div>
+                  </div>
+
+                  {/* Staff Assign + Status Controls */}
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#3A5A32]/8">
+                    <select
+                      value={selectedStaffForBooking[b.bookingId] || b.assignedStaff?.id || staffList[0]?.id}
+                      onChange={(e) =>
+                        setSelectedStaffForBooking((prev) => ({
+                          ...prev,
+                          [b.bookingId]: e.target.value,
+                        }))
+                      }
+                      className="rounded-xl bg-[#F4F1EA] px-3 py-1.5 text-xs font-bold text-[#1F331B] border border-[#3A5A32]/10"
+                    >
+                      {staffList.map((st) => (
+                        <option key={st.id} value={st.id}>
+                          {st.name} ({st.specialty})
+                        </option>
+                      ))}
+                    </select>
+
+                    {TRACKING_STATUS_ORDER.map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => handleAssignAndStatus(b, st)}
+                        className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                          b.status === st
+                            ? 'bg-[#3A5A32] text-white'
+                            : 'bg-[#ECE7DC] text-[#1F331B] hover:bg-[#4A7031] hover:text-white'
+                        }`}
+                      >
+                        {st}
+                      </button>
+                    ))}
+
+                    <button
+                      type="button"
+                      onClick={() => handleAttachVerificationPhotos(b)}
+                      className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-[11px] font-bold text-emerald-700 cursor-pointer"
+                    >
+                      <Camera className="h-3.5 w-3.5" />
+                      Photos
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteBooking(b.bookingId)}
+                      aria-label={`Delete ${b.bookingId}`}
+                      className="ml-auto inline-flex items-center gap-1 rounded-full bg-rose-50 border border-rose-200 px-3 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-600 hover:text-white transition cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </motion.div>
   );
 }
