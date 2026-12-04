@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  bookingsToCsv,
   buildCalendarMonthGrid,
+  buildCrmCustomerDirectory,
   calculateBookingPricing,
+  computeCrmMetrics,
   filterAdminBookings,
   findMatchingBooking,
   formatBookingDateShort,
@@ -15,7 +18,12 @@ import {
   validateCustomerStep,
   validateScheduleStep,
 } from './bookingLogic';
-import type { BookingRecord } from '../data/bookingData';
+import {
+  DEFAULT_BOOKINGS,
+  DEFAULT_STAFF,
+  type BookingRecord,
+  type UserProfile,
+} from '../data/bookingData';
 
 test('parseRouteFromPath resolves /admin, /track/:id, and /service/:id cleanly', () => {
   assert.deepEqual(parseRouteFromPath('/admin'), {
@@ -259,4 +267,63 @@ test('getDiscountPercent computes whole-percentage savings', () => {
   assert.equal(getDiscountPercent(2499, 3299), 24);
   assert.equal(getDiscountPercent(1500, 1500), 0);
 });
+
+test('buildCrmCustomerDirectory merges registered users with booking customers and computes LTV', () => {
+  const users: UserProfile[] = [
+    {
+      uid: 'u-anitha',
+      name: 'Anitha Reddy',
+      email: 'anitha@example.com',
+      phone: '+91 98480 41290',
+      role: 'customer',
+      savedLocations: [
+        {
+          tag: 'Home',
+          streetArea: 'Narsingi, Gachibowli',
+          pinCode: '500032',
+          city: 'Hyderabad',
+          lat: 17.3924,
+          lng: 78.3612,
+          savedAt: '2026-12-04T08:00:00.000Z',
+        },
+      ],
+      createdAt: '2026-12-01T08:00:00.000Z',
+    },
+  ];
+
+  const directory = buildCrmCustomerDirectory(users, DEFAULT_BOOKINGS);
+  // DEFAULT_BOOKINGS has 3 distinct customers; Anitha matches registered user by normalized 10-digit phone
+  assert.equal(directory.length, 3);
+  const anitha = directory.find((c) => c.uid === 'u-anitha');
+  assert.ok(anitha);
+  assert.equal(anitha.accountType, 'Registered');
+  assert.equal(anitha.totalBookings, 1);
+  assert.equal(anitha.totalSpend, 5650);
+
+  const venkatesh = directory.find((c) => c.name === 'Venkatesh Rao');
+  assert.ok(venkatesh);
+  assert.equal(venkatesh.accountType, 'Guest Booking');
+  assert.equal(venkatesh.totalSpend, 2658);
+});
+
+test('computeCrmMetrics calculates total revenue, unassigned count, and service slices', () => {
+  const metrics = computeCrmMetrics(DEFAULT_BOOKINGS, DEFAULT_STAFF, []);
+  assert.equal(metrics.totalBookings, 3);
+  assert.equal(metrics.totalRevenue, 5650 + 2658 + 3156);
+  assert.equal(metrics.unassignedJobs, 1);
+  assert.equal(metrics.availableStaffCount, 3);
+  assert.equal(metrics.totalStaffCount, 4);
+  assert.equal(metrics.revenueByService.length, 3);
+  assert.equal(metrics.areaBreakdown.length, 3);
+});
+
+test('bookingsToCsv produces valid CSV header and escaped rows', () => {
+  const csv = bookingsToCsv(DEFAULT_BOOKINGS);
+  const lines = csv.split('\n');
+  assert.equal(lines.length, DEFAULT_BOOKINGS.length + 1);
+  assert.ok(lines[0].startsWith('Booking ID,Created At,Customer Name'));
+  assert.ok(lines[1].includes('SSV-HYD-842190'));
+  assert.ok(lines[1].includes('"Flat 604') || lines[1].includes('"Narsingi, Gachibowli"'));
+});
+
 

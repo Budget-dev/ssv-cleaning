@@ -45,7 +45,8 @@ import { ServiceCard } from './ServiceCard';
 import { AboutPageContent, ContactPageContent, GalleryPageContent } from './PagesContent';
 import { BookingJourneyPage } from './BookingJourneyPage';
 import { ServiceDetailPage } from './ServiceDetailPage';
-import { AdminStaffPage, TrackBookingPage } from './TrackingAndAdminPages';
+import { TrackBookingPage } from './TrackingAndAdminPages';
+import { AdminCrmDashboard } from './AdminCrmDashboard';
 import { AuthPage } from './AuthPage';
 import { UserHistoryPage } from './UserHistoryPage';
 import { SSV_EASE, SSV_SPRING, SSV_TAP, pageTransitionVariants } from '../utils/motion';
@@ -361,6 +362,25 @@ export function MobileExperience({
     </>
   );
 
+  if (route === 'admin') {
+    return (
+      <AdminCrmDashboard
+        compact
+        bookings={bookings}
+        staffList={staffList}
+        usersList={usersList}
+        onBookingCreated={onBookingCreated}
+        onStartNewBooking={() => onStartBooking('home-cleaning')}
+        onExitAdmin={() => setRoute('home')}
+        onSwitchViewportMode={onSwitchToDesktop}
+        onLocalBookingUpdate={onLocalBookingUpdate}
+        onLocalBookingDelete={onLocalBookingDelete}
+        onLocalStaffToggle={onLocalStaffToggle}
+        onLocalStaffAdd={onLocalStaffAdd}
+      />
+    );
+  }
+
   const isImmersiveRoute =
     (route === 'book' || route === 'service-detail') && !showSavedTab;
 
@@ -495,19 +515,6 @@ export function MobileExperience({
             onAuthSuccess={onAuthSuccess}
             onGoToHistory={() => setRoute('history')}
           />
-        ) : route === 'admin' ? (
-          <AdminStaffPage
-            compact
-            bookings={bookings}
-            staffList={staffList}
-            usersList={usersList}
-            onStartNewBooking={() => onStartBooking('home-cleaning')}
-            onExitAdmin={() => setRoute('home')}
-            onLocalBookingUpdate={onLocalBookingUpdate}
-            onLocalBookingDelete={onLocalBookingDelete}
-            onLocalStaffToggle={onLocalStaffToggle}
-            onLocalStaffAdd={onLocalStaffAdd}
-          />
         ) : route === 'about' ? (
           <AboutPageContent compact onOpenCart={() => onStartBooking('home-cleaning')} />
         ) : route === 'gallery' ? (
@@ -587,7 +594,7 @@ export function MobileExperience({
       </main>
 
       {/* Floating Framer Motion Bottom Navigation Dock — 4 Clean Customer Tabs (NO Admin) */}
-      {!isImmersiveRoute && route !== 'admin' && (
+      {!isImmersiveRoute && (
         <div className="pointer-events-none fixed bottom-3 left-3 right-3 z-40 flex justify-center">
           <nav
             aria-label="Mobile bottom navigation"

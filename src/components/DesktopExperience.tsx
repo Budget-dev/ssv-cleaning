@@ -36,7 +36,8 @@ import { ServiceCard } from './ServiceCard';
 import { AboutPageContent, ContactPageContent, GalleryPageContent } from './PagesContent';
 import { BookingJourneyPage } from './BookingJourneyPage';
 import { ServiceDetailPage } from './ServiceDetailPage';
-import { AdminStaffPage, TrackBookingPage } from './TrackingAndAdminPages';
+import { TrackBookingPage } from './TrackingAndAdminPages';
+import { AdminCrmDashboard } from './AdminCrmDashboard';
 import { AuthPage } from './AuthPage';
 import { UserHistoryPage } from './UserHistoryPage';
 import {
@@ -134,6 +135,24 @@ export function DesktopExperience({
 
   const activeDetailService =
     CLEANING_SERVICES.find((s) => s.id === selectedServiceId) || CLEANING_SERVICES[0];
+
+  if (route === 'admin') {
+    return (
+      <AdminCrmDashboard
+        bookings={bookings}
+        staffList={staffList}
+        usersList={usersList}
+        onBookingCreated={onBookingCreated}
+        onStartNewBooking={() => onStartBooking('home-cleaning')}
+        onExitAdmin={() => navigateTo('home')}
+        onSwitchViewportMode={onSwitchToMobilePreview}
+        onLocalBookingUpdate={onLocalBookingUpdate}
+        onLocalBookingDelete={onLocalBookingDelete}
+        onLocalStaffToggle={onLocalStaffToggle}
+        onLocalStaffAdd={onLocalStaffAdd}
+      />
+    );
+  }
 
   const renderServicesCatalog = () => (
     <section id="services" className={route === 'home' ? 'mt-14' : 'mt-4'}>
@@ -355,20 +374,6 @@ export function DesktopExperience({
             currentUser={currentUser}
             onAuthSuccess={onAuthSuccess}
             onGoToHistory={() => navigateTo('history')}
-          />
-        )}
-
-        {route === 'admin' && (
-          <AdminStaffPage
-            bookings={bookings}
-            staffList={staffList}
-            usersList={usersList}
-            onStartNewBooking={() => onStartBooking('home-cleaning')}
-            onExitAdmin={() => navigateTo('home')}
-            onLocalBookingUpdate={onLocalBookingUpdate}
-            onLocalBookingDelete={onLocalBookingDelete}
-            onLocalStaffToggle={onLocalStaffToggle}
-            onLocalStaffAdd={onLocalStaffAdd}
           />
         )}
 
