@@ -553,11 +553,11 @@ export function AdminCrmDashboard({
 
   return (
     <div className="min-h-screen w-full bg-[#FAF8F3] text-[#1F331B] flex">
-      {/* Desktop Fixed CRM Left Sidebar */}
+      {/* Desktop & Tablet Fixed CRM Left Sidebar */}
       {!compact && (
         <aside
           aria-label="CRM Sidebar Navigation"
-          className="hidden lg:flex w-[252px] shrink-0 flex-col justify-between bg-white border-r border-[#3A5A32]/12 sticky top-0 h-screen"
+          className="hidden md:flex w-[224px] lg:w-[252px] shrink-0 flex-col justify-between bg-white border-r border-[#3A5A32]/12 sticky top-0 h-screen"
         >
           <div className="flex flex-col overflow-y-auto">
             <div className="h-16 px-5 flex items-center justify-between border-b border-[#3A5A32]/10">
@@ -673,7 +673,7 @@ export function AdminCrmDashboard({
               onClick={() => setMobileDrawerOpen(true)}
               aria-label="Open CRM navigation"
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FAF8F3] text-[#1F331B] border border-[#3A5A32]/12 cursor-pointer ${
-                compact ? '' : 'lg:hidden'
+                compact ? '' : 'md:hidden'
               }`}
             >
               <Menu className="h-4.5 w-4.5" />
@@ -705,7 +705,7 @@ export function AdminCrmDashboard({
               <button
                 type="button"
                 onClick={onExitAdmin}
-                className="hidden sm:inline-flex lg:hidden min-h-[36px] items-center gap-1.5 rounded-xl bg-[#FAF8F3] px-3 text-xs font-bold text-[#1F331B] border border-[#3A5A32]/15 whitespace-nowrap cursor-pointer"
+                className="hidden sm:inline-flex md:hidden min-h-[36px] items-center gap-1.5 rounded-xl bg-[#FAF8F3] px-3 text-xs font-bold text-[#1F331B] border border-[#3A5A32]/15 whitespace-nowrap cursor-pointer"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Storefront</span>
@@ -733,36 +733,12 @@ export function AdminCrmDashboard({
           </div>
         </header>
 
-        {/* Mobile / Tablet CRM Section Strip */}
-        <div
-          className={`${
-            compact ? 'flex' : 'flex lg:hidden'
-          } items-center gap-2 overflow-x-auto px-4 py-2.5 bg-white border-b border-[#3A5A32]/10 no-scrollbar`}
-        >
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeSection === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveSection(item.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
-                  active
-                    ? 'bg-[#1E4618] text-white'
-                    : 'bg-[#FAF8F3] text-[#1F331B] border border-[#3A5A32]/10'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{item.label}</span>
-                <span className="tabular-nums opacity-75">({item.countLabel})</span>
-              </button>
-            );
-          })}
-        </div>
-
         {/* Workspace Content Body */}
-        <main className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto space-y-5">
+        <main
+          className={`flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto space-y-5 ${
+            compact ? 'pb-24' : 'pb-24 md:pb-6'
+          }`}
+        >
           <AnimatePresence mode="wait">
             {/* ======================= 1. DASHBOARD ======================= */}
             {activeSection === 'dashboard' && (
@@ -2568,6 +2544,17 @@ export function AdminCrmDashboard({
               </div>
 
               <div className="space-y-2 pt-3 border-t border-[#3A5A32]/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileDrawerOpen(false);
+                    handleExportCsv();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FAF8F3] py-2.5 text-xs font-bold text-[#1F331B] border border-[#3A5A32]/15 cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 text-[#4A7031]" />
+                  <span>Export Bookings CSV</span>
+                </button>
                 {onSwitchViewportMode && (
                   <button
                     type="button"
@@ -2604,6 +2591,41 @@ export function AdminCrmDashboard({
           </div>
         )}
       </AnimatePresence>
+
+      {/* Pinned Non-Moving Mobile CRM Bottom Navigation */}
+      <nav
+        aria-label="Mobile CRM bottom navigation"
+        className={`${
+          compact ? 'grid' : 'grid md:hidden'
+        } fixed bottom-0 left-0 right-0 z-40 grid-cols-4 bg-white border-t border-[#3A5A32]/12 px-2 py-1.5 pb-[calc(env(safe-area-inset-bottom)+6px)]`}
+      >
+        {(
+          [
+            { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
+            { id: 'bookings', label: 'Bookings', icon: Calendar },
+            { id: 'customers', label: 'Customers', icon: Users },
+            { id: 'crew', label: 'Crew', icon: Wrench },
+          ] as const
+        ).map((item) => {
+          const Icon = item.icon;
+          const active = activeSection === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveSection(item.id)}
+              className={`flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl cursor-pointer transition-colors ${
+                active
+                  ? 'bg-[#1E4618] text-white'
+                  : 'text-[#3A5A32]/75 hover:text-[#1F331B]'
+              }`}
+            >
+              <Icon className="h-4.5 w-4.5" />
+              <span className="text-[10.5px] font-extrabold leading-none">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

@@ -593,94 +593,77 @@ export function MobileExperience({
         </AnimatePresence>
       </main>
 
-      {/* Floating Framer Motion Bottom Navigation Dock — 4 Clean Customer Tabs (NO Admin) */}
+      {/* Docked Sticky Mobile Bottom Navigation Bar — Stationary & Non-Moving */}
       {!isImmersiveRoute && (
-        <div className="pointer-events-none fixed bottom-3 left-3 right-3 z-40 flex justify-center">
-          <nav
-            aria-label="Mobile bottom navigation"
-            className="pointer-events-auto w-full max-w-md rounded-[26px] border border-[#244E1B]/12 bg-white/95 backdrop-blur-xl p-1.5 shadow-[0_14px_34px_rgba(20,45,15,0.16)]"
-          >
-            <div className="grid grid-cols-4 items-center gap-1">
-              {(
-                [
-                  { id: 'home', label: 'Home', icon: Home, badge: 0 },
-                  { id: 'book', label: 'Book', icon: CalendarPlus, badge: 0 },
-                  {
-                    id: 'track',
-                    label: 'Track',
-                    icon: Truck,
-                    badge: bookings.filter((b) => b.status !== 'Completed').length,
-                  },
-                  { id: 'saved', label: 'Saved', icon: Heart, badge: savedServices.length },
-                ] as const
-              ).map((item) => {
-                const Icon = item.icon;
-                const isActive =
-                  (item.id === 'saved' && showSavedTab) ||
-                  (!showSavedTab && route === item.id);
-                return (
-                  <motion.button
-                    key={item.id}
-                    type="button"
-                    whileTap={{ scale: 0.92 }}
-                    onClick={() => {
-                      if (item.id === 'saved') {
-                        setShowSavedTab(true);
-                      } else if (item.id === 'book') {
-                        setShowSavedTab(false);
-                        onStartBooking('home-cleaning');
-                      } else {
-                        setShowSavedTab(false);
-                        setRoute(item.id);
-                      }
-                    }}
-                    className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-[20px] transition-colors cursor-pointer ${
-                      isActive
-                        ? 'text-white'
-                        : 'text-[#3A5A32]/70 hover:text-[#142911]'
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="mobileBottomTabPill"
-                        transition={SSV_SPRING}
-                        className="absolute inset-0 rounded-[20px] bg-[#1E4618] shadow-[0_8px_18px_rgba(30,70,24,0.28)]"
-                      />
-                    )}
-                    <motion.span
-                      animate={isActive ? { y: -1.5, scale: 1.08 } : { y: 0, scale: 1 }}
-                      transition={SSV_SPRING}
-                      className="relative z-10 flex items-center justify-center"
-                    >
-                      <Icon
-                        className={`h-[19px] w-[19px] ${
-                          isActive ? 'stroke-[2.3]' : 'stroke-[1.9]'
+        <nav
+          aria-label="Mobile bottom navigation"
+          className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#3A5A32]/12 bg-white px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+6px)]"
+        >
+          <div className="mx-auto grid max-w-md grid-cols-4 items-center gap-1.5">
+            {(
+              [
+                { id: 'home', label: 'Home', icon: Home, badge: 0 },
+                { id: 'book', label: 'Book', icon: CalendarPlus, badge: 0 },
+                {
+                  id: 'track',
+                  label: 'Track',
+                  icon: Truck,
+                  badge: bookings.filter((b) => b.status !== 'Completed').length,
+                },
+                { id: 'saved', label: 'Saved', icon: Heart, badge: savedServices.length },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                (item.id === 'saved' && showSavedTab) ||
+                (!showSavedTab && route === item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    if (item.id === 'saved') {
+                      setShowSavedTab(true);
+                    } else if (item.id === 'book') {
+                      setShowSavedTab(false);
+                      onStartBooking('home-cleaning');
+                    } else {
+                      setShowSavedTab(false);
+                      setRoute(item.id);
+                    }
+                  }}
+                  className={`relative flex flex-col items-center justify-center gap-1 min-h-[50px] rounded-2xl transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-[#1E4618] text-white'
+                      : 'text-[#3A5A32]/75 hover:bg-[#FAF8F3] hover:text-[#142911]'
+                  }`}
+                >
+                  <span className="relative flex items-center justify-center">
+                    <Icon
+                      className={`h-[19px] w-[19px] ${
+                        isActive ? 'stroke-[2.3]' : 'stroke-[1.9]'
+                      }`}
+                    />
+                    {item.badge > 0 && (
+                      <span
+                        className={`absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-extrabold tabular-nums ${
+                          isActive
+                            ? 'bg-[#68C143] text-white'
+                            : 'bg-[#DFF0CE] text-[#1E4618]'
                         }`}
-                      />
-                      {item.badge > 0 && (
-                        <motion.span
-                          initial={{ scale: 0.6 }}
-                          animate={{ scale: 1 }}
-                          transition={SSV_SPRING}
-                          className={`absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-extrabold tabular-nums ${
-                            isActive
-                              ? 'bg-[#68C143] text-white'
-                              : 'bg-[#DFF0CE] text-[#1E4618]'
-                          }`}
-                        >
-                          {item.badge}
-                        </motion.span>
-                      )}
-                    </motion.span>
-                    <span className="relative z-10 text-[10.5px] font-extrabold tracking-tight whitespace-nowrap">
-                      {item.label}
-                    </span>
-                  </motion.button>
-                );
-              })}
-            </div>
-          </nav>
-        </div>
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[10.5px] font-extrabold tracking-tight leading-none whitespace-nowrap">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       )}
 
       {/* Sort & Filter Bottom Sheet */}
