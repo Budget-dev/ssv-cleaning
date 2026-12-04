@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Calendar, Clock, ExternalLink, History, LogIn, MapPin, Truck } from 'lucide-react';
 import type { BookingRecord, UserProfile } from '../data/bookingData';
+import { SSV_EASE, SSV_TAP } from '../utils/motion';
 
 interface UserHistoryPageProps {
   currentUser: UserProfile | null;
@@ -135,9 +136,13 @@ export function UserHistoryPage({
           </div>
         ) : (
           <div className="space-y-3">
-            {userBookings.map((b) => (
-              <div
+            {userBookings.map((b, idx) => (
+              <motion.div
                 key={b.bookingId}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.24, delay: idx * 0.04, ease: SSV_EASE }}
+                whileHover={{ y: -2 }}
                 className="rounded-[24px] bg-white p-4 sm:p-5 border border-[#3A5A32]/10 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="space-y-1">
@@ -172,16 +177,17 @@ export function UserHistoryPage({
                       ? 'Free Quote'
                       : `₹${b.pricing.estimatedPrice.toLocaleString('en-IN')}`}
                   </p>
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={SSV_TAP}
                     onClick={() => onGoToTrack(b.bookingId)}
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#3A5A32] hover:bg-[#1F331B] px-4 py-2 text-xs font-bold text-white cursor-pointer"
                   >
                     <Truck className="h-3.5 w-3.5" />
                     Track
-                  </button>
+                  </motion.button>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         )}

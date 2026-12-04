@@ -156,6 +156,20 @@ export async function deleteBookingInFirestore(bookingId: string): Promise<void>
   await deleteDoc(doc(db, BOOKINGS_COL, bookingId));
 }
 
+export async function fetchBookingByIdFromFirestore(
+  bookingId: string
+): Promise<BookingRecord | null> {
+  const normalized = bookingId.trim().toUpperCase();
+  if (!normalized) return null;
+  try {
+    const snap = await getDoc(doc(db, BOOKINGS_COL, normalized));
+    if (snap.exists()) return snap.data() as BookingRecord;
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 export function subscribeToBookings(
   onData: (bookings: BookingRecord[]) => void,
   onError?: (err: Error) => void

@@ -13,13 +13,13 @@ import {
 } from 'lucide-react';
 import type { UserProfile } from '../data/bookingData';
 import { loginUser, logoutUser, signUpUser } from '../lib/bookingStore';
+import { SSV_SPRING, SSV_TAP } from '../utils/motion';
 
 interface AuthPageProps {
   currentUser: UserProfile | null;
   compact?: boolean;
   onAuthSuccess: (profile: UserProfile) => void;
   onGoToHistory: () => void;
-  onGoToAdmin: () => void;
 }
 
 export function AuthPage({
@@ -27,7 +27,6 @@ export function AuthPage({
   compact = false,
   onAuthSuccess,
   onGoToHistory,
-  onGoToAdmin,
 }: AuthPageProps) {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [name, setName] = useState('');
@@ -88,7 +87,7 @@ export function AuthPage({
           </div>
           <div>
             <span className="inline-block rounded-full bg-[#EDF2E7] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#3A5A32]">
-              {currentUser.role === 'admin' ? 'Admin Account' : 'Verified Member'}
+              Verified Member
             </span>
             <h1 className="mt-2 text-2xl font-extrabold text-[#1F331B]">{currentUser.name}</h1>
             <p className="text-xs font-semibold text-[#3A5A32]/75">{currentUser.email}</p>
@@ -105,15 +104,6 @@ export function AuthPage({
             >
               View My Booking &amp; Location History
             </button>
-            {currentUser.role === 'admin' && (
-              <button
-                type="button"
-                onClick={onGoToAdmin}
-                className="w-full rounded-full bg-[#4A7031] hover:bg-[#3A5A32] py-3 text-xs font-extrabold text-white transition cursor-pointer"
-              >
-                Open Admin Dashboard
-              </button>
-            )}
             <button
               type="button"
               onClick={() => logoutUser()}
@@ -149,32 +139,39 @@ export function AuthPage({
         </div>
 
         <div className="grid grid-cols-2 rounded-full bg-[#F4F1EA] p-1 border border-[#3A5A32]/10">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login');
-              setErrorMsg(null);
-            }}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-extrabold transition cursor-pointer ${
-              mode === 'login' ? 'bg-[#3A5A32] text-white shadow-sm' : 'text-[#1F331B]'
-            }`}
-          >
-            <LogIn className="h-3.5 w-3.5" />
-            Login
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('signup');
-              setErrorMsg(null);
-            }}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-extrabold transition cursor-pointer ${
-              mode === 'signup' ? 'bg-[#3A5A32] text-white shadow-sm' : 'text-[#1F331B]'
-            }`}
-          >
-            <UserPlus className="h-3.5 w-3.5" />
-            Sign Up
-          </button>
+          {(
+            [
+              { id: 'login', label: 'Login', icon: LogIn },
+              { id: 'signup', label: 'Sign Up', icon: UserPlus },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = mode === item.id;
+            return (
+              <motion.button
+                key={item.id}
+                type="button"
+                whileTap={SSV_TAP}
+                onClick={() => {
+                  setMode(item.id);
+                  setErrorMsg(null);
+                }}
+                className={`relative inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                  active ? 'text-white' : 'text-[#1F331B]'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="authModeTogglePill"
+                    transition={SSV_SPRING}
+                    className="absolute inset-0 rounded-full bg-[#3A5A32] shadow-sm"
+                  />
+                )}
+                <Icon className="relative z-10 h-3.5 w-3.5" />
+                <span className="relative z-10">{item.label}</span>
+              </motion.button>
+            );
+          })}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">

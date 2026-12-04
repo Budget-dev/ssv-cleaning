@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
-import { Heart, Plus, Star } from 'lucide-react';
+import { ChevronRight, Heart, Star } from 'lucide-react';
 import type { CleaningService } from '../data/services';
+import { SSV_EASE, SSV_SPRING, SSV_TAP } from '../utils/motion';
 
 interface ServiceCardProps {
   service: CleaningService;
@@ -26,7 +27,7 @@ export function ServiceCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
       whileHover={{ y: -4 }}
-      transition={{ duration: 0.28 }}
+      transition={{ duration: 0.28, ease: SSV_EASE }}
       className={`group ssv-shimmer-hover relative flex flex-col overflow-hidden bg-white border border-[#3A5A32]/8 shadow-[0_8px_24px_rgba(31,51,27,0.06)] hover:shadow-[0_16px_38px_rgba(74,112,49,0.14)] transition-shadow ${
         compact ? 'rounded-[22px] p-2.5' : 'rounded-[26px] p-3.5'
       }`}
@@ -35,7 +36,7 @@ export function ServiceCard({
       <div
         onClick={() => onSelect(service)}
         className={`relative overflow-hidden cursor-pointer bg-[#ECE7DC] ${
-          compact ? 'h-36 rounded-[16px]' : 'h-48 rounded-[20px]'
+          compact ? 'h-32 rounded-[14px]' : 'h-48 rounded-[20px]'
         }`}
       >
         <img
@@ -48,33 +49,37 @@ export function ServiceCard({
         {/* Shimmer bar */}
         <div className="ssv-shimmer-bar pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/35 to-transparent" />
 
-        {/* Badge */}
-        <span
-          className={`absolute left-2.5 top-2.5 rounded-full bg-white/92 backdrop-blur-md font-bold text-[#1F331B] shadow-sm ${
-            compact ? 'px-2 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[11px]'
-          }`}
-        >
-          {service.badge}
-        </span>
+        {/* Subtle bottom scrim on compact cards for polish */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/25 to-transparent" />
 
-        {/* Heart Toggle (Reference 2 mobile card style) */}
-        <button
+        {/* Heart Toggle */}
+        <motion.button
           type="button"
-          aria-label={isFavorite ? 'Remove from saved' : 'Save service'}
+          whileTap={{ scale: 0.82 }}
+          aria-label={isFavorite ? `Remove ${service.title} from saved` : `Save ${service.title}`}
           onClick={(e) => {
             e.stopPropagation();
             onToggleFavorite(service.id);
           }}
-          className={`absolute right-2.5 top-2.5 flex items-center justify-center rounded-full bg-white/92 backdrop-blur-md shadow-sm transition active:scale-90 cursor-pointer ${
-            compact ? 'h-7 w-7' : 'h-8 w-8'
-          }`}
+          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/92 backdrop-blur-md shadow-sm transition cursor-pointer"
         >
-          <Heart
-            className={`${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} transition-colors ${
-              isFavorite ? 'fill-rose-500 text-rose-500' : 'text-[#3A5A32]/65 hover:text-rose-500'
-            }`}
-          />
-        </button>
+          <motion.span
+            key={String(isFavorite)}
+            initial={{ scale: 0.75 }}
+            animate={{ scale: 1 }}
+            transition={SSV_SPRING}
+            className="flex items-center justify-center"
+          >
+            <Heart
+              className="h-3.5 w-3.5 transition-colors"
+              style={
+                isFavorite
+                  ? { fill: '#e11d48', color: '#e11d48' }
+                  : { color: 'rgba(58, 90, 50, 0.7)' }
+              }
+            />
+          </motion.span>
+        </motion.button>
       </div>
 
       {/* Content */}
@@ -85,15 +90,9 @@ export function ServiceCard({
         }`}
       >
         <div>
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className={`font-bold uppercase tracking-wider text-[#4A7031] ${
-                compact ? 'text-[9px]' : 'text-[10px]'
-              }`}
-            >
-              {service.categoryLabel}
-            </span>
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#1F331B]">
+          <div className="flex items-center justify-between gap-1.5 text-[10px] font-semibold text-[#4A7031]">
+            <span className="truncate">{service.categoryLabel}</span>
+            <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-[#1F331B] tabular-nums">
               <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
               {service.rating}
             </span>
@@ -114,17 +113,17 @@ export function ServiceCard({
           )}
         </div>
 
-        <div className={`flex items-center justify-between gap-2 ${compact ? 'mt-2.5' : 'mt-4'}`}>
-          <div className="flex items-baseline gap-1.5">
+        <div className={`flex items-center justify-between gap-1.5 ${compact ? 'mt-3' : 'mt-4'}`}>
+          <div className="flex flex-col leading-none">
             <span
-              className={`font-extrabold text-[#1F331B] ${
+              className={`font-extrabold text-[#1F331B] tabular-nums ${
                 compact ? 'text-[14px]' : 'text-[17px]'
               }`}
             >
               ₹{service.basePrice.toLocaleString('en-IN')}
             </span>
             <span
-              className={`line-through text-[#3A5A32]/40 font-medium ${
+              className={`mt-0.5 line-through text-[#3A5A32]/45 font-medium tabular-nums ${
                 compact ? 'text-[10px]' : 'text-xs'
               }`}
             >
@@ -132,19 +131,20 @@ export function ServiceCard({
             </span>
           </div>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={SSV_TAP}
             onClick={(e) => {
               e.stopPropagation();
               onQuickAdd(service);
             }}
-            className={`inline-flex items-center justify-center gap-1 rounded-full bg-[#3A5A32] hover:bg-[#4A7031] text-white font-bold shadow-sm transition active:scale-95 cursor-pointer ${
-              compact ? 'h-7 px-2.5 text-[11px]' : 'h-8 px-3.5 text-xs'
+            className={`inline-flex items-center justify-center gap-0.5 rounded-xl bg-[#3A5A32] hover:bg-[#1E4618] text-white font-bold shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              compact ? 'h-8 px-2.5 text-[11px]' : 'h-9 px-3.5 text-xs'
             }`}
           >
-            <Plus className="h-3.5 w-3.5" />
-            <span>{compact ? 'Add' : 'Book'}</span>
-          </button>
+            <span>Details</span>
+            <ChevronRight className="h-3.5 w-3.5" />
+          </motion.button>
         </div>
       </div>
     </motion.article>

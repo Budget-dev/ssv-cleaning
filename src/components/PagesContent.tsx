@@ -18,6 +18,7 @@ import {
   SSV_EQUIPMENT,
   SSV_VALUES,
 } from '../data/services';
+import { SSV_EASE, SSV_SPRING, SSV_TAP } from '../utils/motion';
 
 interface PageSectionProps {
   compact?: boolean;
@@ -75,15 +76,19 @@ export function AboutPageContent({ compact = false, onOpenCart }: PageSectionPro
           What Guides Our Work
         </h2>
         <div className={`grid gap-3 ${compact ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'}`}>
-          {SSV_VALUES.map((val) => (
-            <div
+          {SSV_VALUES.map((val, idx) => (
+            <motion.div
               key={val.title}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24, delay: idx * 0.05, ease: SSV_EASE }}
+              whileHover={{ y: -3 }}
               className="rounded-2xl bg-white p-4 border border-[#3A5A32]/8 shadow-sm"
             >
               <ShieldCheck className="h-5 w-5 text-[#4A7031]" />
               <h3 className="mt-2 text-sm font-extrabold text-[#1F331B]">{val.title}</h3>
               <p className="mt-1 text-xs text-[#3A5A32]/70 leading-relaxed">{val.desc}</p>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>
@@ -94,9 +99,12 @@ export function AboutPageContent({ compact = false, onOpenCart }: PageSectionPro
           Professional-Grade Equipment We Use
         </h2>
         <div className={`grid gap-3 ${compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 gap-4'}`}>
-          {SSV_EQUIPMENT.map((eq) => (
-            <div
+          {SSV_EQUIPMENT.map((eq, idx) => (
+            <motion.div
               key={eq.title}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24, delay: 0.1 + idx * 0.05, ease: SSV_EASE }}
               className="flex items-start gap-3 rounded-2xl bg-[#F4F1EA] p-4 border border-[#3A5A32]/8"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4A7031]/15 text-[#4A7031]">
@@ -106,7 +114,7 @@ export function AboutPageContent({ compact = false, onOpenCart }: PageSectionPro
                 <h3 className="text-sm font-extrabold text-[#1F331B]">{eq.title}</h3>
                 <p className="mt-0.5 text-xs text-[#3A5A32]/70 leading-relaxed">{eq.desc}</p>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>
@@ -139,28 +147,42 @@ export function GalleryPageContent({ compact = false }: { compact?: boolean }) {
         </div>
 
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-          {cats.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setFilter(c)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
-                filter === c
-                  ? 'bg-[#3A5A32] text-white'
-                  : 'bg-[#F4F1EA] text-[#1F331B] border border-[#3A5A32]/10'
-              }`}
-            >
-              {c}
-            </button>
-          ))}
+          {cats.map((c) => {
+            const active = filter === c;
+            return (
+              <motion.button
+                key={c}
+                type="button"
+                whileTap={SSV_TAP}
+                onClick={() => setFilter(c)}
+                className={`relative shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                  active
+                    ? 'text-white'
+                    : 'bg-[#F4F1EA] text-[#1F331B] border border-[#3A5A32]/10'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="galleryFilterPill"
+                    transition={SSV_SPRING}
+                    className="absolute inset-0 rounded-full bg-[#3A5A32]"
+                  />
+                )}
+                <span className="relative z-10">{c}</span>
+              </motion.button>
+            );
+          })}
         </div>
       </div>
 
-      <div className={`grid gap-4 ${compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
-        {items.map((item) => (
+      <motion.div layout className={`grid gap-4 ${compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
+        {items.map((item, idx) => (
           <motion.div
             key={item.id}
             layout
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.24, delay: idx * 0.04, ease: SSV_EASE }}
             whileHover={{ y: -4 }}
             className="overflow-hidden rounded-[24px] bg-white border border-[#3A5A32]/8 shadow-sm"
           >
@@ -180,7 +202,7 @@ export function GalleryPageContent({ compact = false }: { compact?: boolean }) {
             </div>
           </motion.div>
         ))}
-      </div>
+      </motion.div>
     </motion.div>
   );
 }

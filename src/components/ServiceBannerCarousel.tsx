@@ -11,7 +11,6 @@ import {
   Play,
 } from 'lucide-react';
 import { HERO_BANNERS, type HeroBannerSlide } from '../data/services';
-import { CleaningOrb3D } from './CleaningOrb3D';
 
 interface ServiceBannerCarouselProps {
   variant: 'desktop' | 'mobile';
@@ -79,46 +78,38 @@ export function ServiceBannerCarousel({
                 className="absolute inset-0 h-full w-full object-cover object-center scale-[1.03]"
               />
 
-              {/* Crisp SSV navy/sky gradient scrim on the left for text readability */}
+              {/* Crisp deep olive scrim for high-contrast editorial text */}
               <div
                 className="absolute inset-0"
                 style={{
-                  background: `linear-gradient(100deg, #1F331B 0%, rgba(31,51,27,0.92) 46%, rgba(31,51,27,0.22) 78%, rgba(31,51,27,0.05) 100%)`,
+                  background: `linear-gradient(102deg, rgba(22,38,19,0.95) 0%, rgba(31,51,27,0.88) 48%, rgba(31,51,27,0.28) 78%, rgba(31,51,27,0.08) 100%)`,
                 }}
               />
 
-              {/* Subtle 3D Three.js orb accent in top-right */}
-              <div className="absolute -right-3 -top-3 opacity-85">
-                <CleaningOrb3D accentHex={currentSlide.accentHex} size={74} />
-              </div>
-
-              <div className="relative z-10 flex flex-col justify-between p-4 pr-24 min-h-[196px]">
+              <div className="relative z-10 flex flex-col justify-between p-5 pr-16 min-h-[192px]">
                 <div>
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full bg-gradient-to-r ${currentSlide.badgeBg} px-2.5 py-1 text-[10px] font-bold tracking-wide text-white shadow-sm border border-white/20`}
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    {currentSlide.badge}
-                  </span>
+                  <p className="text-[10px] font-bold tracking-wider uppercase text-[#C7D3B5]">
+                    {currentSlide.badge} · {currentSlide.promoTag}
+                  </p>
 
-                  <h3 className="mt-2.5 text-[18px] leading-[1.15] font-extrabold text-white tracking-tight">
+                  <h3 className="mt-1.5 text-[20px] leading-[1.14] font-extrabold text-white tracking-tight">
                     {currentSlide.headlineTop}
-                    <span className="block text-[#C7D3B5]">{currentSlide.headlineAccent}</span>
+                    <span className="block text-[#CFE0B8]">{currentSlide.headlineAccent}</span>
                   </h3>
 
-                  <p className="mt-1 text-[11px] font-medium text-[#E7EFE0]/90 line-clamp-2 max-w-[195px]">
-                    {currentSlide.promoTag} • Verified Crew
+                  <p className="mt-1.5 text-[11px] font-medium text-[#E7EFE0]/85 line-clamp-2 max-w-[230px]">
+                    {currentSlide.subcopy}
                   </p>
                 </div>
 
-                <div className="mt-3 flex items-center gap-2">
+                <div className="mt-3.5 flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => onSelectService(currentSlide.serviceId)}
-                    className="group inline-flex items-center gap-2 rounded-full bg-white pl-3.5 pr-1.5 py-1.5 text-[12px] font-bold text-[#1F331B] shadow-md transition active:scale-95"
+                    className="group inline-flex min-h-[38px] items-center gap-2 rounded-full bg-white pl-4 pr-1.5 py-1 text-[12px] font-extrabold text-[#1F331B] shadow-md transition active:scale-95 cursor-pointer"
                   >
                     <span>Book Now</span>
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#4A7031] text-white transition group-hover:rotate-12">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#3A5A32] text-white transition group-hover:rotate-12">
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </span>
                   </button>

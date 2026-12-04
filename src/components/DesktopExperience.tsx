@@ -35,21 +35,32 @@ import { ServiceBannerCarousel } from './ServiceBannerCarousel';
 import { ServiceCard } from './ServiceCard';
 import { AboutPageContent, ContactPageContent, GalleryPageContent } from './PagesContent';
 import { BookingJourneyPage } from './BookingJourneyPage';
+import { ServiceDetailPage } from './ServiceDetailPage';
 import { AdminStaffPage, TrackBookingPage } from './TrackingAndAdminPages';
 import { AuthPage } from './AuthPage';
 import { UserHistoryPage } from './UserHistoryPage';
+import {
+  SSV_EASE,
+  SSV_SPRING,
+  SSV_TAP,
+  fadeUpItem,
+  pageTransitionVariants,
+  staggerContainer,
+} from '../utils/motion';
 
 interface DesktopExperienceProps {
   route: ActiveRoute;
-  setRoute: (r: ActiveRoute) => void;
+  setRoute: (r: ActiveRoute, paramId?: string | null) => void;
   favorites: string[];
   bookings: BookingRecord[];
   staffList: StaffMember[];
   usersList: UserProfile[];
   currentUser: UserProfile | null;
   bookingInitialService: JourneyServiceId;
+  selectedServiceId: string;
   trackBookingId: string | null;
   onToggleFavorite: (id: string) => void;
+  onOpenServiceDetail: (service: CleaningService) => void;
   onStartBooking: (journeyId?: JourneyServiceId) => void;
   onBookingCreated: (booking: BookingRecord) => void;
   onGoToTrack: (bookingId?: string) => void;
@@ -70,7 +81,6 @@ const NAV_PAGES: { id: ActiveRoute; label: string }[] = [
   { id: 'gallery', label: 'Gallery' },
   { id: 'about', label: 'About' },
   { id: 'contact', label: 'Contact' },
-  { id: 'admin', label: 'Admin' },
 ];
 
 export function DesktopExperience({
@@ -82,8 +92,10 @@ export function DesktopExperience({
   usersList,
   currentUser,
   bookingInitialService,
+  selectedServiceId,
   trackBookingId,
   onToggleFavorite,
+  onOpenServiceDetail,
   onStartBooking,
   onBookingCreated,
   onGoToTrack,
@@ -117,8 +129,11 @@ export function DesktopExperience({
   };
 
   const handleSelectServiceCard = (service: CleaningService) => {
-    onStartBooking(mapServiceToJourneyId(service.id));
+    onOpenServiceDetail(service);
   };
+
+  const activeDetailService =
+    CLEANING_SERVICES.find((s) => s.id === selectedServiceId) || CLEANING_SERVICES[0];
 
   const renderServicesCatalog = () => (
     <section id="services" className={route === 'home' ? 'mt-14' : 'mt-4'}>
@@ -149,19 +164,28 @@ export function DesktopExperience({
         {SERVICE_CATEGORIES.map((cat) => {
           const active = selectedCategory === cat.id;
           return (
-            <button
+            <motion.button
               key={cat.id}
               type="button"
+              whileTap={SSV_TAP}
+              whileHover={{ y: -1.5 }}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`flex shrink-0 items-center gap-2.5 rounded-2xl px-4 py-2.5 text-xs font-bold transition cursor-pointer border ${
+              className={`relative flex shrink-0 items-center gap-2.5 rounded-2xl px-4 py-2.5 text-xs font-bold transition-colors cursor-pointer border ${
                 active
-                  ? 'bg-[#3A5A32] text-white border-[#3A5A32] shadow-[0_10px_22px_rgba(58,90,50,0.22)]'
+                  ? 'text-white border-transparent'
                   : 'bg-white text-[#1F331B] border-[#3A5A32]/10 hover:bg-[#F4F1EA]'
               }`}
             >
-              <img src={cat.thumb} alt={cat.label} className="h-8 w-8 rounded-xl object-cover" />
-              <span>{cat.label}</span>
-            </button>
+              {active && (
+                <motion.span
+                  layoutId="desktopCategoryPill"
+                  transition={SSV_SPRING}
+                  className="absolute inset-0 rounded-2xl bg-[#3A5A32] shadow-[0_10px_22px_rgba(58,90,50,0.22)]"
+                />
+              )}
+              <img src={cat.thumb} alt={cat.label} className="relative z-10 h-8 w-8 rounded-xl object-cover" />
+              <span className="relative z-10">{cat.label}</span>
+            </motion.button>
           );
         })}
       </div>
@@ -200,23 +224,29 @@ export function DesktopExperience({
             />
           </button>
 
-          {/* Center Nav Links */}
+          {/* Center Nav Links with Smooth Sliding Pill */}
           <nav className="hidden lg:flex items-center gap-1 rounded-full bg-[#F4F1EA] p-1 border border-[#3A5A32]/10">
             {NAV_PAGES.map((page) => {
               const active = route === page.id;
               return (
-                <button
+                <motion.button
                   key={page.id}
                   type="button"
+                  whileTap={SSV_TAP}
                   onClick={() => navigateTo(page.id)}
-                  className={`rounded-full px-3.5 py-1.5 text-[12px] font-bold transition cursor-pointer ${
-                    active
-                      ? 'bg-[#3A5A32] text-white shadow-sm'
-                      : 'text-[#1F331B] hover:text-[#4A7031]'
+                  className={`relative rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-colors cursor-pointer ${
+                    active ? 'text-white' : 'text-[#1F331B] hover:text-[#4A7031]'
                   }`}
                 >
-                  {page.label}
-                </button>
+                  {active && (
+                    <motion.span
+                      layoutId="desktopHeaderNavPill"
+                      transition={SSV_SPRING}
+                      className="absolute inset-0 rounded-full bg-[#3A5A32] shadow-sm"
+                    />
+                  )}
+                  <span className="relative z-10">{page.label}</span>
+                </motion.button>
               );
             })}
           </nav>
@@ -269,8 +299,26 @@ export function DesktopExperience({
         </div>
       </header>
 
-      {/* Main Edge-to-Edge Content Container */}
+      {/* Main Edge-to-Edge Content Container with Smooth Route Transitions */}
       <main className="mx-auto max-w-[1380px] px-5 sm:px-8 pt-6 pb-12">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={route}
+            variants={pageTransitionVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+        {route === 'service-detail' && (
+          <ServiceDetailPage
+            service={activeDetailService}
+            isFavorite={favorites.includes(activeDetailService.id)}
+            onToggleFavorite={onToggleFavorite}
+            onBack={() => navigateTo('services')}
+            onBookService={(srv) => onStartBooking(mapServiceToJourneyId(srv.id))}
+          />
+        )}
+
         {route === 'book' && (
           <BookingJourneyPage
             initialServiceId={bookingInitialService}
@@ -287,6 +335,8 @@ export function DesktopExperience({
             bookings={bookings}
             initialBookingId={trackBookingId}
             onStartNewBooking={() => onStartBooking('home-cleaning')}
+            onSelectBookingId={(id) => onGoToTrack(id)}
+            onLocalBookingUpdate={onLocalBookingUpdate}
           />
         )}
 
@@ -305,7 +355,6 @@ export function DesktopExperience({
             currentUser={currentUser}
             onAuthSuccess={onAuthSuccess}
             onGoToHistory={() => navigateTo('history')}
-            onGoToAdmin={() => navigateTo('admin')}
           />
         )}
 
@@ -314,6 +363,8 @@ export function DesktopExperience({
             bookings={bookings}
             staffList={staffList}
             usersList={usersList}
+            onStartNewBooking={() => onStartBooking('home-cleaning')}
+            onExitAdmin={() => navigateTo('home')}
             onLocalBookingUpdate={onLocalBookingUpdate}
             onLocalBookingDelete={onLocalBookingDelete}
             onLocalStaffToggle={onLocalStaffToggle}
@@ -333,7 +384,11 @@ export function DesktopExperience({
           <>
             <ServiceBannerCarousel
               variant="desktop"
-              onSelectService={(id) => onStartBooking(mapServiceToJourneyId(id))}
+              onSelectService={(id) => {
+                const match = CLEANING_SERVICES.find((s) => s.id === id);
+                if (match) onOpenServiceDetail(match);
+                else onStartBooking(mapServiceToJourneyId(id));
+              }}
               onQuickQuote={() => onStartBooking('home-cleaning')}
             />
 
@@ -371,8 +426,17 @@ export function DesktopExperience({
             </section>
 
             {/* Hyderabad Service Areas + Testimonials */}
-            <section className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-5 rounded-[28px] bg-gradient-to-br from-[#1F331B] to-[#3A5A32] p-6 sm:p-8 text-white flex flex-col justify-between">
+            <motion.section
+              variants={staggerContainer}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
+              className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-6"
+            >
+              <motion.div
+                variants={fadeUpItem}
+                className="lg:col-span-5 rounded-[28px] bg-gradient-to-br from-[#1F331B] to-[#3A5A32] p-6 sm:p-8 text-white flex flex-col justify-between"
+              >
                 <div>
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#C7D3B5]">
                     <MapPin className="h-3.5 w-3.5" />
@@ -396,14 +460,16 @@ export function DesktopExperience({
                 </div>
 
                 <div className="mt-6 flex flex-wrap gap-2.5">
-                  <a
+                  <motion.a
+                    whileTap={SSV_TAP}
                     href={SSV_BUSINESS.phoneHref}
                     className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-[#1F331B]"
                   >
                     <Phone className="h-3.5 w-3.5 text-[#4A7031]" />
                     {SSV_BUSINESS.phoneDisplay}
-                  </a>
-                  <a
+                  </motion.a>
+                  <motion.a
+                    whileTap={SSV_TAP}
                     href={SSV_BUSINESS.whatsappHref}
                     target="_blank"
                     rel="noreferrer"
@@ -411,11 +477,14 @@ export function DesktopExperience({
                   >
                     <MessageCircle className="h-3.5 w-3.5" />
                     WhatsApp Now
-                  </a>
+                  </motion.a>
                 </div>
-              </div>
+              </motion.div>
 
-              <div className="lg:col-span-7 rounded-[28px] bg-[#F4F1EA] p-6 sm:p-8 border border-[#3A5A32]/10">
+              <motion.div
+                variants={fadeUpItem}
+                className="lg:col-span-7 rounded-[28px] bg-[#F4F1EA] p-6 sm:p-8 border border-[#3A5A32]/10"
+              >
                 <span className="text-xs font-bold uppercase tracking-widest text-[#4A7031]">
                   Testimonials
                 </span>
@@ -424,9 +493,14 @@ export function DesktopExperience({
                 </h2>
 
                 <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {SSV_TESTIMONIALS.map((t) => (
-                    <div
+                  {SSV_TESTIMONIALS.map((t, idx) => (
+                    <motion.div
                       key={t.name}
+                      initial={{ opacity: 0, y: 14 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.25 }}
+                      transition={{ duration: 0.28, delay: idx * 0.06, ease: SSV_EASE }}
+                      whileHover={{ y: -3 }}
                       className="flex flex-col justify-between rounded-2xl bg-white p-4 border border-[#3A5A32]/10 shadow-sm"
                     >
                       <p className="text-xs leading-relaxed text-[#1F331B]/80">
@@ -441,11 +515,11 @@ export function DesktopExperience({
                           <p className="text-[10px] font-semibold text-[#4A7031]">{t.area}</p>
                         </div>
                       </div>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
-              </div>
-            </section>
+              </motion.div>
+            </motion.section>
 
             {/* FAQ Section */}
             <section className="mt-14">
@@ -498,6 +572,8 @@ export function DesktopExperience({
             </section>
           </>
         )}
+          </motion.div>
+        </AnimatePresence>
 
         {/* Footer */}
         <footer className="mt-14 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#3A5A32]/12 pt-6 text-xs text-[#3A5A32]/75">

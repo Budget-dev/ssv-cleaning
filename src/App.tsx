@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { CheckCircle2 } from 'lucide-react';
 import {
+  DEFAULT_BOOKINGS,
   DEFAULT_STAFF,
   type BookingRecord,
   type JourneyServiceId,
   type StaffMember,
   type UserProfile,
 } from './data/bookingData';
+import { CLEANING_SERVICES, type CleaningService } from './data/services';
 import { initAnalytics } from './lib/firebase';
 import {
   seedStaffIfNeeded,
@@ -16,59 +18,26 @@ import {
   subscribeToStaff,
   subscribeToUsers,
 } from './lib/bookingStore';
+import {
+  getPathForRoute,
+  mapServiceToJourneyId,
+  parseRouteFromPath,
+  type ActiveRoute,
+} from './utils/bookingLogic';
 import { DesktopExperience } from './components/DesktopExperience';
 import { MobileExperience } from './components/MobileExperience';
 
-export type ActiveRoute =
-  | 'home'
-  | 'about'
-  | 'services'
-  | 'gallery'
-  | 'contact'
-  | 'book'
-  | 'track'
-  | 'history'
-  | 'auth'
-  | 'admin';
+export { mapServiceToJourneyId, type ActiveRoute };
 
-const VALID_ROUTES: ActiveRoute[] = [
-  'home',
-  'about',
-  'services',
-  'gallery',
-  'contact',
-  'book',
-  'track',
-  'history',
-  'auth',
-  'admin',
-];
-
-function parseLocationRoute(): { route: ActiveRoute; trackId: string | null } {
-  if (typeof window === 'undefined') return { route: 'home', trackId: null };
-  const rawPath = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
-  const segments = rawPath ? rawPath.split('/') : [];
-  const first = segments[0] || '';
-  if (first === 'track' && segments[1]) {
-    return { route: 'track', trackId: segments[1].toUpperCase() };
+function parseLocationRoute(): {
+  route: ActiveRoute;
+  trackId: string | null;
+  serviceId: string | null;
+} {
+  if (typeof window === 'undefined') {
+    return { route: 'home', trackId: null, serviceId: null };
   }
-  const matched = VALID_ROUTES.includes(first as ActiveRoute)
-    ? (first as ActiveRoute)
-    : 'home';
-  return { route: matched, trackId: null };
-}
-
-function getPathForRoute(nextRoute: ActiveRoute, trackId?: string | null): string {
-  if (nextRoute === 'home') return '/';
-  if (nextRoute === 'track' && trackId) return `/track/${encodeURIComponent(trackId)}`;
-  return `/${nextRoute}`;
-}
-
-export function mapServiceToJourneyId(serviceId?: string): JourneyServiceId {
-  if (!serviceId) return 'home-cleaning';
-  if (serviceId.includes('garden')) return 'garden-maintenance';
-  if (serviceId.includes('deep') || serviceId.includes('move-in')) return 'deep-cleaning';
-  return 'home-cleaning';
+  return parseRouteFromPath(window.location.pathname);
 }
 
 export function App() {
@@ -77,12 +46,15 @@ export function App() {
   const [bookingInitialService, setBookingInitialService] =
     useState<JourneyServiceId>('home-cleaning');
   const [trackBookingId, setTrackBookingId] = useState<string | null>(initialLoc.trackId);
+  const [selectedServiceId, setSelectedServiceId] = useState<string>(
+    initialLoc.serviceId || CLEANING_SERVICES[0].id
+  );
 
   const [favorites, setFavorites] = useState<string[]>([
     'full-home-deep-clean',
     'sofa-upholstery-shampoo',
   ]);
-  const [bookings, setBookings] = useState<BookingRecord[]>([]);
+  const [bookings, setBookings] = useState<BookingRecord[]>(DEFAULT_BOOKINGS);
   const [staffList, setStaffList] = useState<StaffMember[]>(DEFAULT_STAFF);
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
@@ -91,12 +63,15 @@ export function App() {
   const [forceMobilePreview, setForceMobilePreview] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const setRoute = (nextRoute: ActiveRoute, nextTrackId?: string | null) => {
+  const setRoute = (nextRoute: ActiveRoute, nextParamId?: string | null) => {
     setRouteState(nextRoute);
-    const targetPath = getPathForRoute(
-      nextRoute,
-      nextRoute === 'track' ? nextTrackId ?? trackBookingId : undefined
-    );
+    const paramForUrl =
+      nextRoute === 'track'
+        ? nextParamId ?? trackBookingId
+        : nextRoute === 'service-detail'
+          ? nextParamId ?? selectedServiceId
+          : undefined;
+    const targetPath = getPathForRoute(nextRoute, paramForUrl);
     if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
@@ -107,6 +82,7 @@ export function App() {
       const parsed = parseLocationRoute();
       setRouteState(parsed.route);
       if (parsed.trackId) setTrackBookingId(parsed.trackId);
+      if (parsed.serviceId) setSelectedServiceId(parsed.serviceId);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -124,7 +100,9 @@ export function App() {
     seedStaffIfNeeded();
 
     const unsubBookings = subscribeToBookings((list) => {
-      setBookings(list);
+      if (list.length > 0) {
+        setBookings(list);
+      }
     });
     const unsubStaff = subscribeToStaff((list) => {
       setStaffList(list);
@@ -157,6 +135,12 @@ export function App() {
     );
   };
 
+  const handleOpenServiceDetail = (service: CleaningService) => {
+    setSelectedServiceId(service.id);
+    setRoute('service-detail', service.id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleStartBooking = (journeyId: JourneyServiceId = 'home-cleaning') => {
     setBookingInitialService(journeyId);
     setRoute('book');
@@ -169,7 +153,7 @@ export function App() {
       return [newBooking, ...prev];
     });
     setTrackBookingId(newBooking.bookingId);
-    showToast(`Booking ${newBooking.bookingId} saved to Firebase!`);
+    showToast(`Booking ${newBooking.bookingId} saved!`);
   };
 
   const handleGoToTrack = (bookingId?: string) => {
@@ -210,8 +194,10 @@ export function App() {
     usersList,
     currentUser,
     bookingInitialService,
+    selectedServiceId,
     trackBookingId,
     onToggleFavorite: handleToggleFavorite,
+    onOpenServiceDetail: handleOpenServiceDetail,
     onStartBooking: handleStartBooking,
     onBookingCreated: handleBookingCreated,
     onGoToTrack: handleGoToTrack,
@@ -227,7 +213,7 @@ export function App() {
   };
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       {isMobileViewport || forceMobilePreview ? (
         <MobileExperience
           {...sharedProps}
@@ -255,7 +241,7 @@ export function App() {
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </MotionConfig>
   );
 }
 

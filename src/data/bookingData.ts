@@ -327,3 +327,133 @@ export interface BookingRecord {
   };
   createdAt: string;
 }
+
+export function getServiceImageForBooking(serviceId: JourneyServiceId): string {
+  const match = JOURNEY_SERVICES.find((s) => s.id === serviceId);
+  return match?.image || '/images/deep-cleaning.jpg';
+}
+
+export const DEFAULT_BOOKINGS: BookingRecord[] = [
+  {
+    bookingId: 'SSV-HYD-842190',
+    serviceId: 'deep-cleaning',
+    serviceTitle: 'Deep Cleaning',
+    propertySize: '3 BHK',
+    workType: 'Full house cleaning',
+    additionalServices: ['Kitchen Chimney Degreasing', 'Balcony & Utility Wash'],
+    address: {
+      tag: 'Home',
+      pinCode: '500032',
+      houseNo: 'Flat 604, My Home Avatar',
+      streetArea: 'Narsingi, Gachibowli',
+      landmark: 'Near Outer Ring Road Exit 18',
+      city: 'Hyderabad',
+      coords: { lat: 17.3924, lng: 78.3612 },
+    },
+    date: 'Saturday, Dec 5',
+    timeSlot: '9:00 AM – 11:00 AM',
+    customer: {
+      name: 'Anitha Reddy',
+      mobile: '+91 98480 41290',
+      otpVerified: true,
+      instructions: 'Pet-friendly eco solution preferred. Focus on modular kitchen chimney and master bath glass.',
+      photos: [],
+    },
+    pricing: {
+      estimatedPrice: 5650,
+      isQuoteRequest: false,
+    },
+    paymentMethod: 'UPI',
+    status: 'Confirmed',
+    notifications: [
+      'WhatsApp & SMS sent to +91 98480 41290: Booking SSV-HYD-842190 confirmed for Saturday, Dec 5 (9:00 AM – 11:00 AM).',
+    ],
+    createdAt: new Date(Date.now() - 22 * 60 * 1000).toISOString(),
+  },
+  {
+    bookingId: 'SSV-HYD-793514',
+    serviceId: 'home-cleaning',
+    serviceTitle: 'Home Cleaning',
+    propertySize: '2 BHK',
+    workType: 'Kitchen cleaning',
+    additionalServices: ['Refrigerator Interior Clean', '3-Seater Sofa Shampoo'],
+    address: {
+      tag: 'Home',
+      pinCode: '500084',
+      houseNo: 'Tower B, 1102, SMR Vinay Iconia',
+      streetArea: 'Kondapur',
+      landmark: 'Opposite Chirec International School',
+      city: 'Hyderabad',
+      coords: { lat: 17.4664, lng: 78.3521 },
+    },
+    date: 'Friday, Dec 4',
+    timeSlot: '2:00 PM – 4:00 PM',
+    customer: {
+      name: 'Venkatesh Rao',
+      mobile: '+91 90001 88412',
+      otpVerified: true,
+      instructions: 'Gate pass registered at Main Security under SSV Cleaning. Please bring HEPA sofa nozzle.',
+      photos: [],
+    },
+    pricing: {
+      estimatedPrice: 2658,
+      isQuoteRequest: false,
+    },
+    paymentMethod: 'Credit / Debit Card',
+    status: 'On the way',
+    assignedStaff: {
+      id: 'staff-2',
+      name: 'Lakshmi Devi',
+      phone: '+91 98480 22334',
+      role: 'Kitchen & Bath Specialist',
+    },
+    notifications: [
+      'WhatsApp/SMS: Lakshmi Devi is on the way to SMR Vinay Iconia, Kondapur.',
+      'Booking SSV-HYD-793514 assigned to Lakshmi Devi.',
+    ],
+    createdAt: new Date(Date.now() - 140 * 60 * 1000).toISOString(),
+  },
+  {
+    bookingId: 'SSV-HYD-761082',
+    serviceId: 'garden-maintenance',
+    serviceTitle: 'Garden Maintenance',
+    propertySize: 'Medium garden',
+    workType: 'Complete garden cleanup',
+    additionalServices: ['Organic Compost & Soil Enrichment', 'Patio & Stone Pathway Jet Wash'],
+    address: {
+      tag: 'Home',
+      pinCode: '500033',
+      houseNo: 'Plot 48, Road No. 36',
+      streetArea: 'Jubilee Hills',
+      landmark: 'Near Peddamma Gudi Temple',
+      city: 'Hyderabad',
+      coords: { lat: 17.4319, lng: 78.4071 },
+    },
+    date: 'Friday, Dec 4',
+    timeSlot: '11:00 AM – 1:00 PM',
+    customer: {
+      name: 'Srinivasulu Naidu',
+      mobile: '+91 98490 77310',
+      otpVerified: true,
+      instructions: 'Trim bougainvillea along compound wall and jet-wash limestone courtyard.',
+      photos: [],
+    },
+    pricing: {
+      estimatedPrice: 3156,
+      isQuoteRequest: false,
+    },
+    paymentMethod: 'Cash',
+    status: 'Started',
+    assignedStaff: {
+      id: 'staff-3',
+      name: 'Suresh Reddy',
+      phone: '+91 98480 33445',
+      role: 'Horticulture & Lawn Expert',
+    },
+    notifications: [
+      'WhatsApp/SMS: Suresh Reddy started Garden Maintenance at Plot 48, Jubilee Hills.',
+    ],
+    createdAt: new Date(Date.now() - 290 * 60 * 1000).toISOString(),
+  },
+];
+
